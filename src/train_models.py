@@ -89,11 +89,11 @@ def build_pipeline(estimator, feature_set="engineered"):
     ])
 
 
-def evaluate(pipeline, X, y):
+def evaluate(pipeline, X, y, threshold=0.5):
     start = perf_counter()
     probabilities = pipeline.predict_proba(X)[:, 1]
     elapsed = perf_counter() - start
-    predictions = (probabilities >= 0.5).astype(int)
+    predictions = (probabilities >= threshold).astype(int)
 
     tn, fp, fn, tp = confusion_matrix(
         y, predictions, labels=[0, 1]
@@ -118,6 +118,7 @@ def evaluate(pipeline, X, y):
         "true_positive": int(tp),
         "batch_inference_ms": elapsed * 1000,
         "batch_size": len(X),
+        "decision_threshold": threshold,
     }
     return metrics, predictions, probabilities
 

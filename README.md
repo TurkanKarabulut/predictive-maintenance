@@ -29,6 +29,8 @@ gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
 - HTML/CSS/JavaScript tahmin arayüzü
 - Arıza mekanizmalarına dayalı türetilmiş özellikler (güç, sıcaklık farkı, zorlanma)
 - XGBoost karşılaştırması
+- 5 katlı CV ile dengesizlik yöntemleri (yok / class_weight / SMOTE) karşılaştırması
+- Kontrollü rastgele hiperparametre araması ve out-of-fold eşik seçimi
 - 14 başarılı otomatik test
 
 ## Kullanılan teknolojiler
@@ -71,8 +73,12 @@ Proje ana klasöründe sırayla:
 ```powershell
 .\.venv\Scripts\python.exe src\prepare_data.py
 .\.venv\Scripts\python.exe src\train_models.py
+.\.venv\Scripts\python.exe src\tune_model.py
 .\.venv\Scripts\python.exe src\eda.py
 ```
+
+train_models.py tek bölünmeli model karşılaştırmasını, tune_model.py
+ise final modeli üretir; bu nedenle sıra önemlidir.
 
 Eğitim yeniden çalıştırıldığında yeni bir model sürümü oluşturulur;
 metadata ve deney çıktıları güncellenir.
@@ -181,12 +187,51 @@ Bu nedenle accuracy tek başına yeterli bir başarı göstergesi değildir.
 2.000 kayıt için ölçülen tek toplu tahmin süresi yaklaşık 48 ms'dir.
 Bu değer API yanıt süresi veya tek kayıt gecikmesi değildir.
 
+## Final model: çapraz doğrulama ve eşik (tune_model.py)
+
+Bütün kararlar geliştirme kümesinde (eğitim + doğrulama, 8.000 kayıt)
+5 katlı stratified CV ile verilmiştir. Test kümesi yalnızca en sonda,
+seçilen model ve eşikle bir kez değerlendirilmiştir.
+
+Dengesizlik yöntemleri (varsayılan parametreler, CV F1 ortalama ± std):
+
+| Yapılandırma | F1 | Recall | Precision |
+|---|---:|---:|---:|
+| Random Forest, yöntem yok | 0.882 ± 0.045 | 0.805 | 0.977 |
+| XGBoost, yöntem yok | 0.851 ± 0.029 | 0.786 | 0.930 |
+| Random Forest, class_weight | 0.831 ± 0.020 | 0.845 | 0.819 |
+| XGBoost, scale_pos_weight | 0.804 ± 0.039 | 0.849 | 0.767 |
+| Random Forest, SMOTE | 0.762 ± 0.024 | 0.834 | 0.702 |
+| XGBoost, SMOTE | 0.717 ± 0.023 | 0.849 | 0.621 |
+
+Türetilmiş özelliklerle birlikte ağırlıklandırma ve SMOTE recall'u
+biraz artırmış, ancak precision'ı daha fazla düşürmüştür. SMOTE,
+sızıntıyı önlemek için yalnızca her katın eğitim parçasına uygulanmıştır.
+
+Hiperparametre araması (20 deneme, CV F1): Random Forest 0.897 ± 0.028,
+XGBoost 0.852 ± 0.026. Seçilen: Random Forest (n_estimators=364,
+max_depth=24, max_features=0.8, min_samples_leaf=2, sınıf ağırlığı yok).
+
+Karar eşiği out-of-fold olasılıklarda F1'i en yükselten değer olarak
+0.453 seçilmiştir (reports/cv_threshold_analysis.csv,
+reports/figures/precision_recall_curve.png).
+
+Test sonuçları (eşik 0.453): Accuracy 0.9925, Precision 0.9649,
+Recall 0.8088, F1 0.8800, ROC-AUC 0.9758, Average Precision 0.8974.
+Yakalanan arıza 55, kaçırılan arıza 13, yanlış alarm 2.
+
+Not: Bu model, train_models.py'deki modele göre çok daha az yanlış
+alarm üretir (18 → 2), ancak 3 arızayı daha kaçırır (10 → 13).
+Kaçırılan arızaları azaltmak için düşük eşikli bir "Warning" bandı
+planlanmıştır.
+
 ## Proje yapısı
 
 - src/prepare_data.py: Veri edinme ve doğrulama
 - src/eda.py: Eğitim verisi analizi ve grafikler
 - src/features.py: Türetilmiş özellikler
-- src/train_models.py: Eğitim, seçim ve değerlendirme
+- src/train_models.py: Tek bölünmeli model karşılaştırması
+- src/tune_model.py: CV, dengesizlik karşılaştırması, hiperparametre ve eşik; final model
 - src/api.py: Tahmin API'si ve web sayfası servisi
 - web/index.html: Kullanıcı arayüzü
 - tests/: Otomatik testler (API ve türetilmiş özellikler)
@@ -204,7 +249,6 @@ doğrulanmamıştır.
 
 Henüz tamamlanmayan çalışmalar:
 
-- Çapraz doğrulama ve kontrollü hiperparametre optimizasyonu
 - SHAP ile tahmin bazında açıklanabilirlik
 - Veri tabanı ve kalıcı tahmin geçmişi
 - Alarm yönetimi ve kapsamlı dashboard
