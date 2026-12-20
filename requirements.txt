@@ -7,4 +7,4 @@ joblib
 fastapi
 uvicorn
 pytest
-httpx
+httpxxgboost

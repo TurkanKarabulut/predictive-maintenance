@@ -10,6 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
@@ -26,9 +27,15 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import (
+    FunctionTransformer,
+    OneHotEncoder,
+    StandardScaler,
+)
 from sklearn.tree import DecisionTreeClassifier
+from xgboost import XGBClassifier
 
+from features import ENGINEERED_FEATURES, add_engineered_features
 from prepare_data import FEATURES, TARGET
 
 
@@ -45,13 +52,22 @@ def save_json(path, value):
     )
 
 
-def build_pipeline(estimator):
+FEATURE_SETS = {
+    # Ara rapordaki ham alti girdi.
+    "base": FEATURES[1:],
+    # Ham girdiler + ariza mekanizmalarina dayali turetilmis ozellikler.
+    "engineered": FEATURES[1:] + ENGINEERED_FEATURES,
+}
+
+
+def build_pipeline(estimator, feature_set="engineered"):
+    numeric_columns = FEATURE_SETS[feature_set]
     preprocessing = ColumnTransformer(
         transformers=[
             (
                 "numeric",
                 StandardScaler(),
-                FEATURES[1:],
+                numeric_columns,
             ),
             (
                 "category",
@@ -60,7 +76,14 @@ def build_pipeline(estimator):
             ),
         ]
     )
-    return Pipeline([
+    steps = []
+    if feature_set == "engineered":
+        # API ayni alti ham girdiyi gonderir; turetme pipeline icindedir.
+        steps.append((
+            "feature_engineering",
+            FunctionTransformer(add_engineered_features),
+        ))
+    return Pipeline(steps + [
         ("preprocessing", preprocessing),
         ("model", estimator),
     ])
@@ -129,6 +152,10 @@ def main():
     }
     save_json(REPORTS / "split_indices.json", split_indices)
 
+    # XGBoost icin sinif agirligi: egitim kumesindeki normal/ariza orani.
+    negative_count = int((y_train == 0).sum())
+    positive_count = int((y_train == 1).sum())
+
     candidates = {
         "dummy": DummyClassifier(strategy="prior"),
         "logistic_regression": LogisticRegression(
@@ -149,26 +176,43 @@ def main():
             random_state=SEED,
             n_jobs=-1,
         ),
+        "xgboost": XGBClassifier(
+            n_estimators=300,
+            max_depth=4,
+            learning_rate=0.05,
+            subsample=0.9,
+            colsample_bytree=0.9,
+            scale_pos_weight=negative_count / positive_count,
+            eval_metric="logloss",
+            random_state=SEED,
+            n_jobs=-1,
+        ),
     }
 
     fitted = {}
     rows = []
 
-    for name, estimator in candidates.items():
-        print(f"Egitiliyor: {name}", flush=True)
-        pipeline = build_pipeline(estimator)
+    # Her model hem ham hem turetilmis ozellik setiyle egitilir;
+    # boylece ozellik muhendisliginin etkisi ayrica gorulebilir.
+    for feature_set in FEATURE_SETS:
+        for model_name, estimator in candidates.items():
+            name = f"{model_name}__{feature_set}"
+            print(f"Egitiliyor: {name}", flush=True)
+            pipeline = build_pipeline(clone(estimator), feature_set)
 
-        start = perf_counter()
-        pipeline.fit(X_train, y_train)
-        training_seconds = perf_counter() - start
+            start = perf_counter()
+            pipeline.fit(X_train, y_train)
+            training_seconds = perf_counter() - start
 
-        metrics, _, _ = evaluate(pipeline, X_val, y_val)
-        rows.append({
-            "model": name,
-            "training_seconds": training_seconds,
-            **metrics,
-        })
-        fitted[name] = pipeline
+            metrics, _, _ = evaluate(pipeline, X_val, y_val)
+            rows.append({
+                "model": name,
+                "algorithm": model_name,
+                "feature_set": feature_set,
+                "training_seconds": training_seconds,
+                **metrics,
+            })
+            fitted[name] = pipeline
 
     comparison = pd.DataFrame(rows).sort_values(
         by=["f1", "recall", "average_precision", "model"],
@@ -208,6 +252,12 @@ def main():
             "average precision, model name"
         ),
         "features": FEATURES,
+        "feature_set": str(comparison.iloc[0]["feature_set"]),
+        "engineered_features": (
+            ENGINEERED_FEATURES
+            if comparison.iloc[0]["feature_set"] == "engineered"
+            else []
+        ),
         "target": TARGET,
         "split_sizes": {
             "train": len(X_train),
@@ -265,7 +315,8 @@ def main():
 
     print("\nDOGRULAMA SONUCLARI:")
     print(comparison[
-        ["model", "precision", "recall", "f1", "roc_auc"]
+        ["model", "precision", "recall", "f1", "roc_auc",
+         "average_precision"]
     ].to_string(index=False))
 
     print(f"\nSecilen model: {best_name}")
