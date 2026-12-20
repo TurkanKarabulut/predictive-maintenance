@@ -113,3 +113,35 @@ def test_home_page(client):
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert 'id="prediction-form"' in response.text
+
+
+def test_explanation_adds_up_to_probability(client):
+    result = client.post("/predict", json=SAMPLE).json()
+    explanation = result["explanation"]
+    total = explanation["base_value"] + sum(
+        item["contribution"] for item in explanation["contributions"]
+    )
+
+    assert total == pytest.approx(result["probability"], abs=1e-6)
+
+
+def test_explanation_lists_each_feature_once_sorted_by_effect(client):
+    result = client.post("/predict", json=SAMPLE).json()
+    items = result["explanation"]["contributions"]
+    features = [item["feature"] for item in items]
+    effects = [abs(item["contribution"]) for item in items]
+
+    assert len(features) == len(set(features)) == 9
+    assert "Type" in features and "Power [W]" in features
+    assert effects == sorted(effects, reverse=True)
+
+
+def test_high_load_input_is_explained_by_load_features(client):
+    risky = {**SAMPLE, "rotational_speed": 1350, "torque": 65,
+             "tool_wear": 200}
+    result = client.post("/predict", json=risky).json()
+    top = result["explanation"]["contributions"][0]
+
+    assert result["prediction"] == 1
+    assert top["contribution"] > 0
+    assert top["feature"] in {"Power [W]", "Strain [min Nm]", "Torque [Nm]"}

@@ -9,6 +9,8 @@ import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
+from explain import Explainer
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,6 +39,19 @@ class PredictionInput(BaseModel):
     tool_wear: float = Field(ge=0, description="Dakika")
 
 
+class Contribution(BaseModel):
+    feature: str
+    label: str
+    value: float | str
+    contribution: float
+
+
+class Explanation(BaseModel):
+    method: str
+    base_value: float
+    contributions: list[Contribution]
+
+
 class PredictionOutput(BaseModel):
     prediction: int
     status: Literal["Normal", "Fault"]
@@ -45,6 +60,7 @@ class PredictionOutput(BaseModel):
     model_name: str
     model_version: str
     timestamp_utc: str
+    explanation: Explanation
 
 
 @asynccontextmanager
@@ -57,6 +73,7 @@ async def lifespan(app: FastAPI):
 
     app.state.model = joblib.load(model_path)
     app.state.metadata = metadata
+    app.state.explainer = Explainer(app.state.model)
 
     yield
 
@@ -100,6 +117,7 @@ def predict(payload: PredictionInput):
     )
     threshold = float(metadata["decision_threshold"])
     prediction = int(probability >= threshold)
+    explanation = app.state.explainer.explain_one(frame)
 
     return PredictionOutput(
         prediction=prediction,
@@ -109,6 +127,7 @@ def predict(payload: PredictionInput):
         model_name=metadata["model_name"],
         model_version=metadata["model_version"],
         timestamp_utc=datetime.now(timezone.utc).isoformat(),
+        explanation=explanation,
     )
 @app.get("/", include_in_schema=False)
 def home():

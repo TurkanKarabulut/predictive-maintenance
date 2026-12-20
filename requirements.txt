@@ -9,3 +9,4 @@ uvicorn
 pytest
 httpxxgboost
 imbalanced-learn
+shap
