@@ -27,11 +27,13 @@ gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
 - Modelin ve sürüm bilgilerinin kaydedilmesi
 - FastAPI tahmin servisi ve giriş doğrulama
 - HTML/CSS/JavaScript tahmin arayüzü
-- 12 başarılı otomatik test
+- Arıza mekanizmalarına dayalı türetilmiş özellikler (güç, sıcaklık farkı, zorlanma)
+- XGBoost karşılaştırması
+- 14 başarılı otomatik test
 
 ## Kullanılan teknolojiler
 
-Python 3.12.7, pandas, NumPy, scikit-learn, matplotlib, seaborn,
+Python 3.12.7, pandas, NumPy, scikit-learn, XGBoost, matplotlib, seaborn,
 joblib, FastAPI, Pydantic, Uvicorn ve pytest.
 
 Paket sürümleri requirements-lock.txt dosyasındadır.
@@ -81,7 +83,7 @@ metadata ve deney çıktıları güncellenir.
 .\.venv\Scripts\python.exe -m pytest -v --junitxml=reports/api_tests.xml
 ```
 
-Kaydedilmiş son test koşusunda 12 test başarılıdır.
+Kaydedilmiş son test koşusunda 14 test başarılıdır.
 
 Testler sağlık kontrolünü, kayıtlı model ile API tahmininin
 eşleşmesini, geçersiz/eksik girdilerin reddini, tekrarlı tahmin
@@ -124,49 +126,70 @@ random_state=42 ile sınıf oranları korunarak:
 Öğrenen modellerde ilk dengesizlik yaklaşımı olarak
 class_weight="balanced" kullanılmıştır.
 
+Her model iki özellik setiyle eğitilir:
+
+- base: altı ham girdi (ara rapordaki düzen)
+- engineered: ham girdiler + veri setinin arıza tanımlarına dayalı üç
+  türetilmiş özellik: güç = tork × açısal hız (PWF), işlem − hava
+  sıcaklığı farkı (HDF) ve takım aşınması × tork (OSF)
+
+Türetme, öğrenilen parametre içermeyen satır bazlı bir hesaplamadır ve
+pipeline'ın ilk adımıdır; API aynı altı ham girdiyi almaya devam eder.
+
 Model, doğrulama F1 skoruna göre seçilmiştir. Test kümesi model
 seçiminde kullanılmamıştır. Karar eşiği 0.5'tir.
 
+Not: Test kümesi ara raporda bir kez değerlendirilmişti. Bu sürümde
+seçim yine yalnızca doğrulama kümesiyle yapılmış, test kümesi ikinci
+kez yalnızca raporlama amacıyla kullanılmıştır.
+
 ## Doğrulama sonuçları
 
-| Model | Precision | Recall | F1 | ROC-AUC |
-|---|---:|---:|---:|---:|
-| Random Forest | 0.5054 | 0.6912 | 0.5839 | 0.9657 |
-| Decision Tree | 0.2849 | 0.7794 | 0.4173 | 0.8684 |
-| Logistic Regression | 0.1425 | 0.8235 | 0.2430 | 0.8788 |
-| Dummy | 0.0000 | 0.0000 | 0.0000 | 0.5000 |
+| Model | Özellik seti | Precision | Recall | F1 | ROC-AUC | AP |
+|---|---|---:|---:|---:|---:|---:|
+| Random Forest | engineered | 0.7941 | 0.7941 | 0.7941 | 0.9753 | 0.8441 |
+| XGBoost | engineered | 0.7067 | 0.7794 | 0.7413 | 0.9754 | 0.8375 |
+| Random Forest | base | 0.5054 | 0.6912 | 0.5839 | 0.9657 | 0.6383 |
+| Decision Tree | engineered | 0.4435 | 0.8088 | 0.5729 | 0.9391 | 0.7844 |
+| XGBoost | base | 0.4407 | 0.7647 | 0.5591 | 0.9743 | 0.7329 |
+| Decision Tree | base | 0.2849 | 0.7794 | 0.4173 | 0.8684 | 0.4753 |
+| Logistic Regression | engineered | 0.1538 | 0.8235 | 0.2593 | 0.9208 | 0.4346 |
+| Logistic Regression | base | 0.1425 | 0.8235 | 0.2430 | 0.8788 | 0.3680 |
+| Dummy | – | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 0.0340 |
 
 ## Seçilen modelin test sonuçları
 
-Seçilen model: Random Forest.
+Seçilen model: Random Forest (engineered). Parantez içinde ara rapordaki
+Random Forest (base) sonucu verilmiştir.
 
 | Ölçüt | Sonuç |
 |---|---:|
-| Accuracy | 0.9695 |
-| Precision | 0.5376 |
-| Recall | 0.7353 |
-| F1 | 0.6211 |
-| ROC-AUC | 0.9550 |
-| Average Precision | 0.6803 |
-| Doğru normal | 1889 |
-| Yakalanan arıza | 50 |
-| Kaçırılan arıza | 18 |
-| Yanlış alarm | 43 |
+| Accuracy | 0.9860 (0.9695) |
+| Precision | 0.7632 (0.5376) |
+| Recall | 0.8529 (0.7353) |
+| F1 | 0.8056 (0.6211) |
+| ROC-AUC | 0.9681 (0.9550) |
+| Average Precision | 0.8680 (0.6803) |
+| Doğru normal | 1914 (1889) |
+| Yakalanan arıza | 58 (50) |
+| Kaçırılan arıza | 10 (18) |
+| Yanlış alarm | 18 (43) |
 
 Sürekli normal tahmini test kümesinde 0.9660 accuracy üretir.
 Bu nedenle accuracy tek başına yeterli bir başarı göstergesi değildir.
 
-2.000 kayıt için ölçülen tek toplu tahmin süresi yaklaşık 68.82 ms'dir.
+2.000 kayıt için ölçülen tek toplu tahmin süresi yaklaşık 48 ms'dir.
 Bu değer API yanıt süresi veya tek kayıt gecikmesi değildir.
 
 ## Proje yapısı
 
 - src/prepare_data.py: Veri edinme ve doğrulama
 - src/eda.py: Eğitim verisi analizi ve grafikler
+- src/features.py: Türetilmiş özellikler
 - src/train_models.py: Eğitim, seçim ve değerlendirme
 - src/api.py: Tahmin API'si ve web sayfası servisi
 - web/index.html: Kullanıcı arayüzü
-- tests/test_api.py: Otomatik testler
+- tests/: Otomatik testler (API ve türetilmiş özellikler)
 - data/raw/: Ham veri ve kaynak bilgisi
 - models/: Kaydedilmiş model ve metadata
 - reports/: Metrikler, grafikler ve test kanıtları
@@ -182,7 +205,6 @@ doğrulanmamıştır.
 Henüz tamamlanmayan çalışmalar:
 
 - Çapraz doğrulama ve kontrollü hiperparametre optimizasyonu
-- Boosting modeli karşılaştırması
 - SHAP ile tahmin bazında açıklanabilirlik
 - Veri tabanı ve kalıcı tahmin geçmişi
 - Alarm yönetimi ve kapsamlı dashboard
