@@ -31,7 +31,8 @@ gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
 - XGBoost karşılaştırması
 - 5 katlı CV ile dengesizlik yöntemleri (yok / class_weight / SMOTE) karşılaştırması
 - Kontrollü rastgele hiperparametre araması ve out-of-fold eşik seçimi
-- 14 başarılı otomatik test
+- SHAP ile tahmin bazında açıklanabilirlik (API yanıtı ve arayüz) ve global önem grafikleri
+- 17 başarılı otomatik test
 
 ## Kullanılan teknolojiler
 
@@ -74,6 +75,7 @@ Proje ana klasöründe sırayla:
 .\.venv\Scripts\python.exe src\prepare_data.py
 .\.venv\Scripts\python.exe src\train_models.py
 .\.venv\Scripts\python.exe src\tune_model.py
+.\.venv\Scripts\python.exe src\explain.py
 .\.venv\Scripts\python.exe src\eda.py
 ```
 
@@ -89,7 +91,7 @@ metadata ve deney çıktıları güncellenir.
 .\.venv\Scripts\python.exe -m pytest -v --junitxml=reports/api_tests.xml
 ```
 
-Kaydedilmiş son test koşusunda 14 test başarılıdır.
+Kaydedilmiş son test koşusunda 17 test başarılıdır.
 
 Testler sağlık kontrolünü, kayıtlı model ile API tahmininin
 eşleşmesini, geçersiz/eksik girdilerin reddini, tekrarlı tahmin
@@ -225,6 +227,26 @@ alarm üretir (18 → 2), ancak 3 arızayı daha kaçırır (10 → 13).
 Kaçırılan arızaları azaltmak için düşük eşikli bir "Warning" bandı
 planlanmıştır.
 
+## Açıklanabilirlik (SHAP)
+
+Final Random Forest modeli SHAP TreeExplainer ile açıklanır. Ürün tipinin
+one-hot sütunları tek "Ürün tipi" katkısında toplanır. Her /predict
+yanıtında `explanation` alanı bulunur:
+
+- `base_value`: modelin eğitim verisindeki ortalama arıza olasılığı
+- `contributions`: 9 değişkenin (6 ham + 3 türetilmiş) katkıları, etkiye
+  göre sıralı
+
+`base_value + katkıların toplamı = probability` eşitliği otomatik testle
+doğrulanır (test kümesinde en büyük sapma ~1e-14). Tek açıklamanın süresi
+yaklaşık 25 ms'dir. Arayüz en etkili 5 değişkeni çubuk grafikle gösterir
+(reports/ui_prediction_shap.png).
+
+Test kümesinde global önem (ortalama |SHAP|): sıcaklık farkı, dönme hızı,
+zorlanma, güç ve takım aşınması ilk beş sıradadır; türetilmiş üç özellik
+ilk dördün içindedir (reports/shap_global_importance.csv,
+reports/figures/shap_global_importance.png, reports/figures/shap_summary.png).
+
 ## Proje yapısı
 
 - src/prepare_data.py: Veri edinme ve doğrulama
@@ -232,6 +254,7 @@ planlanmıştır.
 - src/features.py: Türetilmiş özellikler
 - src/train_models.py: Tek bölünmeli model karşılaştırması
 - src/tune_model.py: CV, dengesizlik karşılaştırması, hiperparametre ve eşik; final model
+- src/explain.py: SHAP açıklamaları (tek tahmin ve global grafikler)
 - src/api.py: Tahmin API'si ve web sayfası servisi
 - web/index.html: Kullanıcı arayüzü
 - tests/: Otomatik testler (API ve türetilmiş özellikler)
@@ -249,7 +272,6 @@ doğrulanmamıştır.
 
 Henüz tamamlanmayan çalışmalar:
 
-- SHAP ile tahmin bazında açıklanabilirlik
 - Veri tabanı ve kalıcı tahmin geçmişi
 - Alarm yönetimi ve kapsamlı dashboard
 - API gecikme, yük ve kapsamlı güvenlik testleri

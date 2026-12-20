@@ -49,6 +49,23 @@
     dt { color: #526279; margin-top: 18px; }
     dd { margin: 5px 0; overflow-wrap: anywhere; }
     #error { color: #a91f2e; white-space: pre-wrap; }
+    .explain-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 70px;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+      font-size: 14px;
+    }
+    .bar-track { position: relative; height: 14px; background: #f1f4f9; }
+    .bar-track::before {
+      content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px;
+      border-left: 1px solid #b7c4d5;
+    }
+    .bar { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+    .bar.up { left: 50%; background: #bc2635; }
+    .bar.down { right: 50%; background: #167349; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
     @media (max-width: 720px) {
       .layout { grid-template-columns: 1fr; }
       main { margin-top: 15px; }
@@ -114,6 +131,12 @@
         <dt>Tahmin zamanı</dt>
         <dd id="timestamp">—</dd>
       </dl>
+      <h3>Kararı etkileyen değişkenler (SHAP)</h3>
+      <p class="muted" style="margin-top:0">
+        Kırmızı: arıza olasılığını artırır. Yeşil: azaltır.
+        Değer, olasılığa yüzde puan olarak katkıdır.
+      </p>
+      <div id="explanation"><p class="muted">—</p></div>
       <p class="muted">
         Bu prototip sentetik AI4I 2020 verisiyle eğitilmiştir.
         Çıktı, gerçek endüstriyel ortamda doğrulanmış bakım kararı
@@ -127,6 +150,37 @@
 const form = document.getElementById("prediction-form");
 const button = document.getElementById("submit");
 const errorBox = document.getElementById("error");
+
+function renderExplanation(explanation) {
+  const box = document.getElementById("explanation");
+  const items = explanation.contributions.slice(0, 5);
+  const scale = Math.max(...items.map(i => Math.abs(i.contribution)), 1e-9);
+  box.replaceChildren(...items.map(item => {
+    const row = document.createElement("div");
+    row.className = "explain-row";
+
+    const name = document.createElement("span");
+    const value = typeof item.value === "number"
+      ? item.value.toLocaleString("tr-TR", { maximumFractionDigits: 1 })
+      : item.value;
+    name.textContent = item.label + " (" + value + ")";
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const bar = document.createElement("div");
+    bar.className = "bar " + (item.contribution >= 0 ? "up" : "down");
+    bar.style.width = (Math.abs(item.contribution) / scale * 50) + "%";
+    track.appendChild(bar);
+
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = (item.contribution >= 0 ? "+" : "") +
+      (item.contribution * 100).toFixed(1);
+
+    row.append(name, track, num);
+    return row;
+  }));
+}
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -142,6 +196,8 @@ form.addEventListener("submit", async (event) => {
   ]) {
     document.getElementById(id).textContent = "—";
   }
+  document.getElementById("explanation").innerHTML =
+    '<p class="muted">—</p>';
 
   const payload = {};
   for (const [key, value] of new FormData(form)) {
@@ -177,6 +233,7 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("version").textContent = result.model_version;
     document.getElementById("timestamp").textContent =
       new Date(result.timestamp_utc).toLocaleString("tr-TR");
+    renderExplanation(result.explanation);
   } catch (error) {
     status.textContent = "Tahmin alınamadı";
     status.className = "";
