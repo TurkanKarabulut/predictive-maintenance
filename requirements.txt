@@ -10,3 +10,4 @@ pytest
 httpxxgboost
 imbalanced-learn
 shap
+sqlalchemy
