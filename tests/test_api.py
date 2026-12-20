@@ -22,7 +22,11 @@ SAMPLE = {
 
 
 @pytest.fixture
-def client():
+def client(tmp_path, monkeypatch):
+    # Her test kendi gecici veri tabaniyla calisir.
+    monkeypatch.setenv(
+        "PM_DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
+    )
     with TestClient(app) as test_client:
         yield test_client
 
@@ -66,8 +70,8 @@ def test_prediction_matches_saved_model(client):
         expected_probability
     )
     assert result["prediction"] == expected_prediction
-    assert result["status"] == (
-        "Fault" if expected_prediction else "Normal"
+    assert result["status"] in (
+        ["Fault"] if expected_prediction else ["Normal", "Warning"]
     )
     assert result["model_version"] == metadata["model_version"]
 

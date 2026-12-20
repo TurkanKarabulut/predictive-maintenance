@@ -60,6 +60,9 @@ SCORING = {
     "average_precision": "average_precision",
 }
 SEARCH_ITERATIONS = 20
+# Uyari bandinin alt siniri. cv_threshold_analysis.csv'de 0.3, recall'u
+# 0.823'ten 0.838'e cikarir; bu bant "Warning" olarak raporlanir.
+WARNING_THRESHOLD = 0.3
 
 
 def with_smote(pipeline):
@@ -256,6 +259,12 @@ def main():
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "random_seed": SEED,
         "decision_threshold": threshold,
+        "warning_threshold": WARNING_THRESHOLD,
+        "warning_threshold_rule": (
+            "Out-of-fold analysis (reports/cv_threshold_analysis.csv): "
+            "probabilities in [warning_threshold, decision_threshold) "
+            "are reported as Warning to reduce missed failures"
+        ),
         "selection_rule": (
             "5-fold stratified CV on development set (train+validation): "
             "highest mean F1 after randomized search; threshold maximizes "

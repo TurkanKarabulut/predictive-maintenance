@@ -46,6 +46,7 @@
     #status { font-size: 32px; margin: 20px 0; font-weight: 700; }
     .normal { color: #167349; }
     .fault { color: #bc2635; }
+    .warning { color: #b25e00; }
     dt { color: #526279; margin-top: 18px; }
     dd { margin: 5px 0; overflow-wrap: anywhere; }
     #error { color: #a91f2e; white-space: pre-wrap; }
@@ -122,7 +123,7 @@
       <dl>
         <dt>Modelin arıza olasılığı çıktısı</dt>
         <dd id="probability">—</dd>
-        <dt>Karar eşiği</dt>
+        <dt>Eşikler</dt>
         <dd id="threshold">—</dd>
         <dt>Kullanılan model</dt>
         <dd id="model">—</dd>
@@ -220,15 +221,18 @@ form.addEventListener("submit", async (event) => {
     }
 
     const result = await response.json();
-    status.textContent = result.prediction === 1
-      ? "Arıza Tespit Edildi"
-      : "Normal Çalışma";
-    status.className = result.prediction === 1 ? "fault" : "normal";
+    const labels = {
+      Normal: ["Normal Çalışma", "normal"],
+      Warning: ["Uyarı: İzlemeye Alın", "warning"],
+      Fault: ["Arıza Tespit Edildi", "fault"],
+    };
+    [status.textContent, status.className] = labels[result.status];
 
     document.getElementById("probability").textContent =
       (result.probability * 100).toFixed(2) + " %";
     document.getElementById("threshold").textContent =
-      result.decision_threshold;
+      "Uyarı ≥ " + result.warning_threshold +
+      ", Arıza ≥ " + result.decision_threshold;
     document.getElementById("model").textContent = result.model_name;
     document.getElementById("version").textContent = result.model_version;
     document.getElementById("timestamp").textContent =

@@ -5,6 +5,8 @@
   "created_at_utc": "2026-12-20T17:14:35.640919+00:00",
   "random_seed": 42,
   "decision_threshold": 0.453,
+  "warning_threshold": 0.3,
+  "warning_threshold_rule": "Out-of-fold analysis: 0.3 raises recall from 0.823 to 0.838 on the development set; probabilities in [0.3, decision_threshold) are reported as Warning",
   "selection_rule": "5-fold stratified CV on development set (train+validation): highest mean F1 after randomized search; threshold maximizes out-of-fold F1",
   "features": [
     "Type",

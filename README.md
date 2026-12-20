@@ -32,7 +32,9 @@ gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
 - 5 katlı CV ile dengesizlik yöntemleri (yok / class_weight / SMOTE) karşılaştırması
 - Kontrollü rastgele hiperparametre araması ve out-of-fold eşik seçimi
 - SHAP ile tahmin bazında açıklanabilirlik (API yanıtı ve arayüz) ve global önem grafikleri
-- 17 başarılı otomatik test
+- SQLite veri tabanı: modeller, tahminler, tahmin girdileri ve alarmlar
+- Normal / Warning / Fault sağlık durumları ve alarm onaylama
+- 28 başarılı otomatik test
 
 ## Kullanılan teknolojiler
 
@@ -91,7 +93,7 @@ metadata ve deney çıktıları güncellenir.
 .\.venv\Scripts\python.exe -m pytest -v --junitxml=reports/api_tests.xml
 ```
 
-Kaydedilmiş son test koşusunda 17 test başarılıdır.
+Kaydedilmiş son test koşusunda 28 test başarılıdır.
 
 Testler sağlık kontrolünü, kayıtlı model ile API tahmininin
 eşleşmesini, geçersiz/eksik girdilerin reddini, tekrarlı tahmin
@@ -247,6 +249,44 @@ zorlanma, güç ve takım aşınması ilk beş sıradadır; türetilmiş üç ö
 ilk dördün içindedir (reports/shap_global_importance.csv,
 reports/figures/shap_global_importance.png, reports/figures/shap_summary.png).
 
+## Veri tabanı ve sağlık durumları
+
+Her /predict çağrısı SQLite veri tabanına (data/app.db, ilk çalıştırmada
+otomatik oluşur) kaydedilir. Tablolar:
+
+| Tablo | İçerik |
+|---|---|
+| models | Model adı, sürümü, dosyası, eğitim zamanı, eşikler, test metrikleri |
+| predictions | Zaman, olasılık, sınıf, sağlık durumu, SHAP açıklaması, model |
+| prediction_features | Tahmindeki altı giriş değeri |
+| alerts | Warning/Fault tahminleri için alarm, mesaj ve onay durumu |
+
+Bağlantı SQLAlchemy ile kurulduğu için PM_DATABASE_URL ortam
+değişkeniyle PostgreSQL'e kod değişmeden geçilebilir. Testler her
+seferinde geçici bir veri tabanı kullanır.
+
+Sağlık durumu iki eşikle belirlenir:
+
+| Durum | Koşul | Anlamı |
+|---|---|---|
+| Normal | olasılık < 0.3 | Normal çalışma |
+| Warning | 0.3 ≤ olasılık < 0.453 | İzlemeye alınmalı; alarm oluşur |
+| Fault | olasılık ≥ 0.453 | Arıza; bakım kontrolü önerilir, alarm oluşur |
+
+Karar eşiği (0.453) CV'de F1'i en yükselten değerdir. Uyarı eşiği (0.3),
+out-of-fold analizinde recall'u 0.823'ten 0.838'e çıkaran değerdir
+(reports/cv_threshold_analysis.csv). Test kümesinde 0.3 eşiği yakalanan
+arızayı 55'ten 56'ya çıkarır ve 4 kaydı Warning bandına alır.
+
+Yeni uç noktalar:
+
+- GET /predictions?status=&limit=&offset=: geçmiş tahminler (yeniden eskiye)
+- GET /predictions/{id}: girdiler ve SHAP açıklamasıyla tek tahmin
+- GET /alerts?active=true: aktif (onaylanmamış) alarmlar
+- POST /alerts/{id}/acknowledge: alarmı onaylama
+- GET /stats: dashboard özeti (toplam, durum dağılımı, aktif alarm, son
+  tahmin, model bilgisi)
+
 ## Proje yapısı
 
 - src/prepare_data.py: Veri edinme ve doğrulama
@@ -255,6 +295,7 @@ reports/figures/shap_global_importance.png, reports/figures/shap_summary.png).
 - src/train_models.py: Tek bölünmeli model karşılaştırması
 - src/tune_model.py: CV, dengesizlik karşılaştırması, hiperparametre ve eşik; final model
 - src/explain.py: SHAP açıklamaları (tek tahmin ve global grafikler)
+- src/database.py: SQLAlchemy veri tabanı modelleri ve kayıt işlemleri
 - src/api.py: Tahmin API'si ve web sayfası servisi
 - web/index.html: Kullanıcı arayüzü
 - tests/: Otomatik testler (API ve türetilmiş özellikler)
@@ -272,8 +313,7 @@ doğrulanmamıştır.
 
 Henüz tamamlanmayan çalışmalar:
 
-- Veri tabanı ve kalıcı tahmin geçmişi
-- Alarm yönetimi ve kapsamlı dashboard
+- Kapsamlı dashboard, geçmiş ve model karşılaştırma ekranları
 - API gecikme, yük ve kapsamlı güvenlik testleri
 
 ## Üretken yapay zekâ kullanımı
