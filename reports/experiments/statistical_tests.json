@@ -1,0 +1,70 @@
+{
+  "repeated_cv": "5x5 stratified, development set (8000)",
+  "comparisons": [
+    {
+      "comparison": "RF final (türetilmiş) vs RF aynı ayar (ham)",
+      "mean_f1_a": 0.8931101048171106,
+      "mean_f1_b": 0.7569199693289588,
+      "mean_difference": 0.13619013548815184,
+      "corrected_t": 6.445212702701892,
+      "corrected_t_p": 1.1521949701508474e-06,
+      "wilcoxon_p": 5.960464477539063e-08,
+      "folds_a_better": 25,
+      "folds": 25
+    },
+    {
+      "comparison": "RF final (türetilmiş) vs XGBoost en iyi (türetilmiş)",
+      "mean_f1_a": 0.8931101048171106,
+      "mean_f1_b": 0.8497207165713279,
+      "mean_difference": 0.043389388245782756,
+      "corrected_t": 2.713253554052612,
+      "corrected_t_p": 0.012132036420067462,
+      "wilcoxon_p": 1.7881393432617188e-07,
+      "folds_a_better": 24,
+      "folds": 25
+    }
+  ],
+  "test_set": {
+    "mcnemar_table_[interim_correct][final_correct]": [
+      [
+        1936,
+        3
+      ],
+      [
+        49,
+        12
+      ]
+    ],
+    "mcnemar_p": 1.042677055806962e-11,
+    "interim": {
+      "precision": 0.5376344086021505,
+      "recall": 0.7352941176470589,
+      "f1": 0.6211180124223602,
+      "false_positive": 43,
+      "false_negative": 18,
+      "f1_95ci": [
+        0.5263157894736842,
+        0.7032967032967034
+      ]
+    },
+    "final": {
+      "precision": 0.9649122807017544,
+      "recall": 0.8088235294117647,
+      "f1": 0.88,
+      "false_positive": 2,
+      "false_negative": 13,
+      "f1_95ci": [
+        0.8099173553719008,
+        0.9345794392523364
+      ],
+      "recall_95ci": [
+        0.7058823529411765,
+        0.8955223880597015
+      ],
+      "precision_95ci": [
+        0.9122514619883041,
+        1.0
+      ]
+    }
+  }
+}

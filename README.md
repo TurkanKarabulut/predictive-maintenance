@@ -34,7 +34,9 @@ gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
 - SHAP ile tahmin bazında açıklanabilirlik (API yanıtı ve arayüz) ve global önem grafikleri
 - SQLite veri tabanı: modeller, tahminler, tahmin girdileri ve alarmlar
 - Normal / Warning / Fault sağlık durumları ve alarm onaylama
-- 28 başarılı otomatik test
+- Ek deneyler: ablation, kural tabanlı karşılaştırma, ürün tipi kayması, istatistiksel testler
+- Dört ekranlı web arayüzü: dashboard, canlı tahmin, geçmiş, model karşılaştırma
+- 37 başarılı otomatik test
 
 ## Kullanılan teknolojiler
 
@@ -78,6 +80,7 @@ Proje ana klasöründe sırayla:
 .\.venv\Scripts\python.exe src\train_models.py
 .\.venv\Scripts\python.exe src\tune_model.py
 .\.venv\Scripts\python.exe src\explain.py
+.\.venv\Scripts\python.exe src\experiments.py
 .\.venv\Scripts\python.exe src\eda.py
 ```
 
@@ -93,7 +96,7 @@ metadata ve deney çıktıları güncellenir.
 .\.venv\Scripts\python.exe -m pytest -v --junitxml=reports/api_tests.xml
 ```
 
-Kaydedilmiş son test koşusunda 28 test başarılıdır.
+Kaydedilmiş son test koşusunda 37 test başarılıdır.
 
 Testler sağlık kontrolünü, kayıtlı model ile API tahmininin
 eşleşmesini, geçersiz/eksik girdilerin reddini, tekrarlı tahmin
@@ -242,7 +245,7 @@ yanıtında `explanation` alanı bulunur:
 `base_value + katkıların toplamı = probability` eşitliği otomatik testle
 doğrulanır (test kümesinde en büyük sapma ~1e-14). Tek açıklamanın süresi
 yaklaşık 25 ms'dir. Arayüz en etkili 5 değişkeni çubuk grafikle gösterir
-(reports/ui_prediction_shap.png).
+(reports/ui_tahmin.png).
 
 Test kümesinde global önem (ortalama |SHAP|): sıcaklık farkı, dönme hızı,
 zorlanma, güç ve takım aşınması ilk beş sıradadır; türetilmiş üç özellik
@@ -287,6 +290,100 @@ Yeni uç noktalar:
 - GET /stats: dashboard özeti (toplam, durum dağılımı, aktif alarm, son
   tahmin, model bilgisi)
 
+## Ek deneyler (experiments.py)
+
+Sonuçlar reports/experiments/ klasöründedir. Model seçimi bu deneylerde
+değiştirilmemiştir; final modelin hiperparametreleri yeniden kullanılır.
+
+### Ablation: türetilmiş özelliklerin katkısı (5 katlı CV, final RF ayarları)
+
+| Özellik seti | F1 (ort. ± std) | Recall | Precision |
+|---|---:|---:|---:|
+| Ham 6 girdi | 0.775 ± 0.058 | 0.690 | 0.886 |
+| + Sıcaklık farkı | 0.782 ± 0.056 | 0.690 | 0.903 |
+| + Zorlanma | 0.820 ± 0.039 | 0.738 | 0.923 |
+| + Güç | 0.822 ± 0.035 | 0.727 | 0.947 |
+| + Sıcaklık farkı + zorlanma | 0.834 ± 0.028 | 0.749 | 0.942 |
+| + Güç + sıcaklık farkı | 0.849 ± 0.030 | 0.756 | 0.967 |
+| + Güç + zorlanma | 0.873 ± 0.019 | 0.790 | 0.977 |
+| + Üçü (final) | 0.897 ± 0.028 | 0.823 | 0.987 |
+
+Her özellik katkı sağlar; en büyük tekil katkı güç ve zorlanmadandır,
+en iyi sonuç üçünün birlikte kullanımıyla elde edilir.
+
+### Kural tabanlı karşılaştırma
+
+AI4I'de HDF, PWF ve OSF arıza etiketleri deterministik kurallarla
+üretilmiştir. Bu kurallar (HDF: sıcaklık farkı < 8.6 K ve hız < 1380 rpm;
+PWF: güç < 3500 W veya > 9000 W; OSF: aşınma × tork > 11000/12000/13000
+min·Nm, L/M/H) 10.000 kaydın tamamında etiketlerle birebir örtüşür
+(tests/test_rules.py). Öğrenme içermeyen kural tabanlı sınıflandırıcı:
+
+| Yöntem (test kümesi) | Precision | Recall | F1 | Yanlış alarm | Kaçırılan |
+|---|---:|---:|---:|---:|---:|
+| Kural tabanlı (kurallar bilinirse) | 1.000 | 0.838 | 0.912 | 0 | 11 |
+| Final RF (kurallar verilmeden, veriden) | 0.965 | 0.809 | 0.880 | 2 | 13 |
+
+Test kümesindeki 68 arızanın 57'si bu kurallarla açıklanabilir; kalan 11
+arıza rastgele üretilmiş takım aşınması (TWF, 9) ve etiketsiz (2)
+arızalardır. Final model kuralla açıklanabilen 57 arızanın 55'ini yakalar,
+rastgele 11 arızanın hiçbirini yakalayamaz. Bu nedenle bu veri setinde
+recall için pratik üst sınır yaklaşık 57/68 = 0.838'dir. Model, kuralları
+bilmeden veriden öğrenerek bu üst sınıra yaklaşmaktadır; SHAP'ta en etkili
+değişkenlerin de bu kuralların değişkenleri olması açıklamaların
+geçerliliğini destekler. Gerçek bir tesiste arıza kuralları bilinmediği
+için bu sonuç sentetik veriyle sınırlıdır.
+
+### Ürün tipi kayması
+
+Bir ürün tipi eğitimden tamamen çıkarılıp yalnızca o tipin test
+kayıtlarında değerlendirilmiştir (eşik 0.453):
+
+| Test tipi (arıza) | Tüm tiplerle eğitim F1 / recall | O tip hariç eğitim F1 / recall |
+|---|---:|---:|
+| L (38) | 0.901 / 0.842 | 0.750 / 0.632 |
+| M (25) | 0.870 / 0.800 | 0.840 / 0.840 |
+| H (5) | 0.750 / 0.600 | 0.800 / 0.800 |
+
+L tipi görülmediğinde recall 0.84'ten 0.63'e düşer; L tipinin OSF eşiği
+(11000) diğer tiplerden düşük olduğu için bu sınır öğrenilemez. H tipinde
+yalnızca 5 arıza olduğundan sonuç yorumlanamayacak kadar belirsizdir.
+
+### İstatistiksel testler
+
+5×5 tekrarlı stratified CV (25 kat, geliştirme kümesi), Nadeau–Bengio
+düzeltilmiş t testi:
+
+| Karşılaştırma | F1 farkı | Düzeltilmiş t p | Daha iyi kat |
+|---|---:|---:|---:|
+| Final RF (türetilmiş) − aynı RF (ham) | +0.136 | 1.2e-06 | 25/25 |
+| Final RF − XGBoost (türetilmiş, en iyi) | +0.043 | 0.012 | 24/25 |
+
+Test kümesinde ara rapor modeli (eşik 0.5) ile final model arasında
+McNemar testi p = 1.0e-11 (final model 49 kaydı ek olarak doğru, 3 kaydı
+yanlış sınıflandırır). Final model test F1 için bootstrap %95 güven
+aralığı 0.810–0.935, recall için 0.706–0.896'dır. Test kümesinde yalnızca
+68 arıza bulunduğundan aralıklar geniştir.
+
+Pratik fayda: ara rapora göre yanlış alarm 43'ten 2'ye, kaçırılan arıza
+18'den 13'e inmiştir.
+
+## Web arayüzü
+
+http://127.0.0.1:8000 adresinde dört ekran bulunur (ekran görüntüleri
+reports/ui_*.png):
+
+| Ekran | İçerik |
+|---|---|
+| Dashboard | Son tahmine göre makine durumu, aktif alarm sayısı ve listesi (onaylama), analiz edilen kayıt sayısı, durum dağılımı, son tahmin, model sürümü ve test metrikleri; 10 saniyede bir yenilenir |
+| Tahmin | Manuel giriş veya test kümesinden rastgele (arızalı) kayıt getirme, Normal/Uyarı/Arıza durumu, olasılık, eşikler, SHAP katkıları |
+| Geçmiş | Kaydedilen tahminler, duruma göre filtre, sayfalama; satıra tıklayınca girdiler ve 9 değişkenin SHAP katkıları |
+| Model karşılaştırma | Ara rapor ile final model, kural tabanlı karşılaştırma, dengesizlik yöntemleri, ablation, tek bölünmeli doğrulama tablosu, SHAP ve PR eğrisi grafikleri |
+
+Arayüzün kullandığı ek uç noktalar: GET /sample?kind=any|failure|normal
+(yalnızca test kümesi kayıtları), GET /model-comparison (tablolar
+reports/ dosyalarından okunur), /figures/ (grafikler).
+
 ## Proje yapısı
 
 - src/prepare_data.py: Veri edinme ve doğrulama
@@ -296,6 +393,7 @@ Yeni uç noktalar:
 - src/tune_model.py: CV, dengesizlik karşılaştırması, hiperparametre ve eşik; final model
 - src/explain.py: SHAP açıklamaları (tek tahmin ve global grafikler)
 - src/database.py: SQLAlchemy veri tabanı modelleri ve kayıt işlemleri
+- src/experiments.py: Ek deneyler (sonuçlar reports/experiments/)
 - src/api.py: Tahmin API'si ve web sayfası servisi
 - web/index.html: Kullanıcı arayüzü
 - tests/: Otomatik testler (API ve türetilmiş özellikler)
@@ -313,7 +411,6 @@ doğrulanmamıştır.
 
 Henüz tamamlanmayan çalışmalar:
 
-- Kapsamlı dashboard, geçmiş ve model karşılaştırma ekranları
 - API gecikme, yük ve kapsamlı güvenlik testleri
 
 ## Üretken yapay zekâ kullanımı

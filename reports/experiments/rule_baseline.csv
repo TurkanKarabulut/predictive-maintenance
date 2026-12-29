@@ -1,0 +1,4 @@
+﻿split,method,precision,recall,f1,false_positive,false_negative
+geliştirme,kural tabanlı,1.0,0.8487084870848709,0.9181636726546906,0,41
+test,kural tabanlı,1.0,0.8382352941176471,0.912,0,11
+test,final RF,0.9649122807017544,0.8088235294117647,0.88,2,13

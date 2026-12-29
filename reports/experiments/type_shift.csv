@@ -1,0 +1,7 @@
+﻿test_type,training,test_rows,test_failures,precision,recall,f1,false_positive,false_negative
+L,tüm tiplerle eğitim,1170,38,0.9696969696969697,0.8421052631578947,0.9014084507042254,1,6
+L,L hariç eğitim,1170,38,0.9230769230769231,0.631578947368421,0.75,2,14
+M,tüm tiplerle eğitim,616,25,0.9523809523809523,0.8,0.8695652173913043,1,5
+M,M hariç eğitim,616,25,0.84,0.84,0.84,4,4
+H,tüm tiplerle eğitim,214,5,1.0,0.6,0.75,0,2
+H,H hariç eğitim,214,5,0.8,0.8,0.8,1,1

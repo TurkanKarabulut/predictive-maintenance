@@ -1,0 +1,17 @@
+{
+  "test_failures": 68,
+  "rule_explainable_failures": 57,
+  "unexplained_failures": 11,
+  "unexplained_by_mode": {
+    "TWF": 9,
+    "RNF": 0
+  },
+  "unexplained_without_mode": 2,
+  "model_caught_explainable": 55,
+  "model_caught_unexplained": 0,
+  "rule_label_agreement_full_dataset": {
+    "HDF": 1.0,
+    "PWF": 1.0,
+    "OSF": 1.0
+  }
+}

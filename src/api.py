@@ -6,11 +6,14 @@ from typing import Literal
 
 Status = Literal["Normal", "Warning", "Fault"]
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
+
+import numpy as np
 
 import database as db
 from explain import Explainer
@@ -162,6 +165,13 @@ async def lifespan(app: FastAPI):
     app.state.model = joblib.load(model_path)
     app.state.metadata = metadata
     app.state.explainer = Explainer(app.state.model)
+    # Arayüzdeki "veri setinden kayıt getir" için yalnızca test kümesi
+    # kayıtları kullanılır (model bu kayıtları eğitimde görmemiştir).
+    split = json.loads(
+        (ROOT / "reports" / "split_indices.json").read_text(encoding="utf-8"))
+    data = pd.read_csv(ROOT / "data" / "raw" / "ai4i2020.csv")
+    app.state.samples = data.loc[split["test"]].reset_index(drop=True)
+    app.state.rng = np.random.default_rng()
     app.state.sessions = db.make_session_factory()
     with app.state.sessions() as session:
         app.state.model_id = db.register_model(session, metadata).id
@@ -309,6 +319,70 @@ def stats():
                 "test_metrics": metadata.get("test_metrics", {}),
             },
         }
+
+
+SAMPLE_COLUMNS = {
+    "type": "Type",
+    "air_temperature": "Air temperature [K]",
+    "process_temperature": "Process temperature [K]",
+    "rotational_speed": "Rotational speed [rpm]",
+    "torque": "Torque [Nm]",
+    "tool_wear": "Tool wear [min]",
+}
+
+
+@app.get("/sample")
+def sample(kind: Literal["any", "failure", "normal"] = "any"):
+    """Test kümesinden rastgele bir kayıt (veri oynatma)."""
+    rows = app.state.samples
+    if kind == "failure":
+        rows = rows[rows["Machine failure"] == 1]
+    elif kind == "normal":
+        rows = rows[rows["Machine failure"] == 0]
+    row = rows.iloc[int(app.state.rng.integers(len(rows)))]
+    inputs = {
+        key: (row[column] if key == "type" else float(row[column]))
+        for key, column in SAMPLE_COLUMNS.items()
+    }
+    modes = [m for m in ["TWF", "HDF", "PWF", "OSF", "RNF"] if row[m] == 1]
+    return {
+        "udi": int(row["UDI"]),
+        "inputs": inputs,
+        "actual_failure": int(row["Machine failure"]),
+        "failure_modes": modes,
+    }
+
+
+def _records(path):
+    frame = pd.read_csv(path, encoding="utf-8-sig")
+    return json.loads(frame.to_json(orient="records"))
+
+
+@app.get("/model-comparison")
+def model_comparison():
+    """Deney sonuçları: rapordaki tabloların kaynağı olan dosyalardan."""
+    reports = ROOT / "reports"
+    experiments = reports / "experiments"
+    statistics = json.loads(
+        (experiments / "statistical_tests.json").read_text(encoding="utf-8"))
+    return {
+        "test": {
+            "interim": statistics["test_set"]["interim"],
+            "final": statistics["test_set"]["final"],
+            "mcnemar_p": statistics["test_set"]["mcnemar_p"],
+        },
+        "validation_single_split": _records(reports / "validation_metrics.csv"),
+        "cv_imbalance": _records(reports / "cv_imbalance_comparison.csv"),
+        "cv_search": _records(reports / "cv_hyperparameter_search.csv"),
+        "ablation": _records(experiments / "ablation.csv"),
+        "rule_baseline": _records(experiments / "rule_baseline.csv"),
+        "type_shift": _records(experiments / "type_shift.csv"),
+        "significance": statistics["comparisons"],
+    }
+
+
+app.mount("/figures", StaticFiles(directory=ROOT / "reports" / "figures"),
+          name="figures")
 
 
 @app.get("/", include_in_schema=False)

@@ -12,47 +12,108 @@
       background: #eef2f7;
       color: #17253b;
     }
-    main { max-width: 1050px; margin: 45px auto; padding: 20px; }
-    h1 { margin-bottom: 8px; }
-    .muted { color: #526279; line-height: 1.6; }
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-top: 28px;
+    header {
+      background: #17253b;
+      color: white;
+      padding: 0 24px;
     }
+    .topbar {
+      max-width: 1150px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      min-height: 60px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 18px; }
+    nav { display: flex; gap: 4px; flex-wrap: wrap; }
+    nav a {
+      color: #c9d4e4;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+    }
+    nav a.active, nav a:hover { background: #2a3b57; color: white; }
+    main { max-width: 1150px; margin: 28px auto; padding: 0 20px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    h2 { margin-top: 0; font-size: 19px; }
+    h3 { font-size: 16px; margin: 22px 0 8px; }
+    .muted { color: #526279; line-height: 1.55; }
+    .small { font-size: 13px; }
     .card {
       background: white;
       border: 1px solid #dce3ed;
-      border-radius: 16px;
-      padding: 28px;
+      border-radius: 14px;
+      padding: 22px;
     }
-    label { display: block; margin: 16px 0 6px; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .stack > * + * { margin-top: 20px; }
+    .tile .label { color: #526279; font-size: 13px; }
+    .tile .value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    label { display: block; margin: 14px 0 6px; font-weight: 600; }
     input, select, button {
       width: 100%;
-      padding: 12px;
+      padding: 11px;
       border: 1px solid #b7c4d5;
       border-radius: 8px;
       font: inherit;
+      background: white;
     }
     button {
-      margin-top: 24px;
       background: #2457d6;
       color: white;
       border: none;
       cursor: pointer;
     }
+    button.secondary {
+      background: white;
+      color: #2457d6;
+      border: 1px solid #2457d6;
+    }
+    button.inline { width: auto; padding: 6px 12px; font-size: 13px; }
     button:disabled { opacity: .6; cursor: wait; }
-    #status { font-size: 32px; margin: 20px 0; font-weight: 700; }
-    .normal { color: #167349; }
-    .fault { color: #bc2635; }
-    .warning { color: #b25e00; }
-    dt { color: #526279; margin-top: 18px; }
-    dd { margin: 5px 0; overflow-wrap: anywhere; }
-    #error { color: #a91f2e; white-space: pre-wrap; }
+    .row { display: flex; gap: 10px; margin-top: 20px; }
+    .row > * { flex: 1; }
+    .status { font-size: 30px; margin: 14px 0; font-weight: 700; }
+    .Normal { color: #167349; }
+    .Warning { color: #b25e00; }
+    .Fault { color: #bc2635; }
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #f1f4f9;
+    }
+    .pill.Normal { background: #e3f3ea; }
+    .pill.Warning { background: #fdf0de; }
+    .pill.Fault { background: #fbe4e6; }
+    dl { margin: 0; }
+    dt { color: #526279; margin-top: 14px; font-size: 13px; }
+    dd { margin: 4px 0; overflow-wrap: anywhere; }
+    .error { color: #a91f2e; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e6ebf2;
+    }
+    th { color: #526279; font-weight: 600; font-size: 13px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover, tbody tr.selected { background: #f3f6fb; }
+    .best { font-weight: 700; }
     .explain-row {
       display: grid;
-      grid-template-columns: 150px 1fr 70px;
+      grid-template-columns: 170px 1fr 64px;
       gap: 8px;
       align-items: center;
       margin: 8px 0;
@@ -67,185 +128,642 @@
     .bar.up { left: 50%; background: #bc2635; }
     .bar.down { right: 50%; background: #167349; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    @media (max-width: 720px) {
-      .layout { grid-template-columns: 1fr; }
-      main { margin-top: 15px; }
+    .filters { display: flex; gap: 12px; align-items: end; margin-bottom: 14px; }
+    .filters label { margin: 0 0 6px; }
+    .filters > div { width: 200px; }
+    .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+    .pager button { width: auto; padding: 6px 14px; }
+    figure { margin: 0; }
+    figure img { width: 100%; border: 1px solid #e6ebf2; border-radius: 8px; }
+    figcaption { font-size: 13px; color: #526279; margin-top: 6px; }
+    .alert-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #e6ebf2;
+    }
+    [hidden] { display: none !important; }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+      .explain-row { grid-template-columns: 120px 1fr 56px; }
     }
   </style>
 </head>
 <body>
-<main>
-  <h1>Makine Sağlığı ve Arıza Tespiti</h1>
-  <p class="muted">
-    Çalışma değerlerini girin, kaydedilmiş makine öğrenmesi modeliyle
-    mevcut çalışma durumunu değerlendirin.
-  </p>
-
-  <div class="layout">
-    <section class="card">
-      <h2>Çalışma Verileri</h2>
-      <form id="prediction-form">
-        <label for="type">Ürün tipi</label>
-        <select id="type" name="type">
-          <option value="L">L — Düşük kalite sınıfı</option>
-          <option value="M" selected>M — Orta kalite sınıfı</option>
-          <option value="H">H — Yüksek kalite sınıfı</option>
-        </select>
-
-        <label for="air">Hava sıcaklığı (K)</label>
-        <input id="air" name="air_temperature"
-               type="number" min="0.01" step="any" value="298.1" required>
-
-        <label for="process">İşlem sıcaklığı (K)</label>
-        <input id="process" name="process_temperature"
-               type="number" min="0.01" step="any" value="308.6" required>
-
-        <label for="speed">Dönme hızı (rpm)</label>
-        <input id="speed" name="rotational_speed"
-               type="number" min="0.01" step="any" value="1551" required>
-
-        <label for="torque">Tork (Nm)</label>
-        <input id="torque" name="torque"
-               type="number" min="0" step="any" value="42.8" required>
-
-        <label for="wear">Takım aşınması (dakika)</label>
-        <input id="wear" name="tool_wear"
-               type="number" min="0" step="any" value="0" required>
-
-        <button id="submit" type="submit">Durumu Analiz Et</button>
-      </form>
-      <p id="error" role="alert"></p>
-    </section>
-
-    <section class="card" aria-live="polite">
-      <h2>Tahmin Sonucu</h2>
-      <p id="status">Henüz tahmin yok</p>
-      <dl>
-        <dt>Modelin arıza olasılığı çıktısı</dt>
-        <dd id="probability">—</dd>
-        <dt>Eşikler</dt>
-        <dd id="threshold">—</dd>
-        <dt>Kullanılan model</dt>
-        <dd id="model">—</dd>
-        <dt>Model sürümü</dt>
-        <dd id="version">—</dd>
-        <dt>Tahmin zamanı</dt>
-        <dd id="timestamp">—</dd>
-      </dl>
-      <h3>Kararı etkileyen değişkenler (SHAP)</h3>
-      <p class="muted" style="margin-top:0">
-        Kırmızı: arıza olasılığını artırır. Yeşil: azaltır.
-        Değer, olasılığa yüzde puan olarak katkıdır.
-      </p>
-      <div id="explanation"><p class="muted">—</p></div>
-      <p class="muted">
-        Bu prototip sentetik AI4I 2020 verisiyle eğitilmiştir.
-        Çıktı, gerçek endüstriyel ortamda doğrulanmış bakım kararı
-        veya gelecekteki arıza zamanı tahmini değildir.
-      </p>
-    </section>
+<header>
+  <div class="topbar">
+    <div class="brand">Makine Sağlığı ve Arıza Tespiti</div>
+    <nav>
+      <a href="#dashboard" data-page="dashboard">Dashboard</a>
+      <a href="#tahmin" data-page="tahmin">Tahmin</a>
+      <a href="#gecmis" data-page="gecmis">Geçmiş</a>
+      <a href="#modeller" data-page="modeller">Model Karşılaştırma</a>
+    </nav>
   </div>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="page-dashboard" data-page="dashboard">
+    <h1>Dashboard</h1>
+    <p class="muted">Kaydedilen tahminlerin özeti. Veriler her 10 saniyede yenilenir.</p>
+
+    <div class="grid-4">
+      <div class="card tile">
+        <div class="label">Makine durumu (son tahmin)</div>
+        <div class="value" id="d-health">—</div>
+      </div>
+      <div class="card tile">
+        <div class="label">Aktif alarm</div>
+        <div class="value" id="d-alerts">—</div>
+      </div>
+      <div class="card tile">
+        <div class="label">Analiz edilen kayıt</div>
+        <div class="value" id="d-total">—</div>
+      </div>
+      <div class="card tile">
+        <div class="label">Durum dağılımı (N / U / A)</div>
+        <div class="value" id="d-dist">—</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Aktif alarmlar</h2>
+        <div id="d-alert-list"><p class="muted">—</p></div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h2>Son tahmin</h2>
+          <div id="d-last"><p class="muted">Henüz tahmin yok.</p></div>
+        </div>
+        <div class="card">
+          <h2>Kullanılan model</h2>
+          <dl id="d-model"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAHMIN -->
+  <section id="page-tahmin" data-page="tahmin" hidden>
+    <h1>Canlı Tahmin</h1>
+    <p class="muted">
+      Değerleri girin ya da test kümesinden rastgele bir kayıt getirin.
+      Her tahmin veri tabanına kaydedilir.
+    </p>
+    <div class="grid-2">
+      <section class="card">
+        <h2>Çalışma Verileri</h2>
+        <form id="prediction-form">
+          <label for="type">Ürün tipi</label>
+          <select id="type" name="type">
+            <option value="L">L — Düşük kalite sınıfı</option>
+            <option value="M" selected>M — Orta kalite sınıfı</option>
+            <option value="H">H — Yüksek kalite sınıfı</option>
+          </select>
+
+          <label for="air">Hava sıcaklığı (K)</label>
+          <input id="air" name="air_temperature"
+                 type="number" min="0.01" step="any" value="298.1" required>
+
+          <label for="process">İşlem sıcaklığı (K)</label>
+          <input id="process" name="process_temperature"
+                 type="number" min="0.01" step="any" value="308.6" required>
+
+          <label for="speed">Dönme hızı (rpm)</label>
+          <input id="speed" name="rotational_speed"
+                 type="number" min="0.01" step="any" value="1551" required>
+
+          <label for="torque">Tork (Nm)</label>
+          <input id="torque" name="torque"
+                 type="number" min="0" step="any" value="42.8" required>
+
+          <label for="wear">Takım aşınması (dakika)</label>
+          <input id="wear" name="tool_wear"
+                 type="number" min="0" step="any" value="0" required>
+
+          <div class="row">
+            <button type="button" class="secondary" id="sample-any">Rastgele kayıt</button>
+            <button type="button" class="secondary" id="sample-failure">Rastgele arızalı kayıt</button>
+          </div>
+          <p class="muted small" id="sample-info"></p>
+          <button id="submit" type="submit">Durumu Analiz Et</button>
+        </form>
+        <p id="error" class="error" role="alert"></p>
+      </section>
+
+      <section class="card" aria-live="polite">
+        <h2>Tahmin Sonucu</h2>
+        <p id="status" class="status">Henüz tahmin yok</p>
+        <dl>
+          <dt>Modelin arıza olasılığı çıktısı</dt>
+          <dd id="probability">—</dd>
+          <dt>Eşikler</dt>
+          <dd id="threshold">—</dd>
+          <dt>Model ve sürüm</dt>
+          <dd id="model">—</dd>
+          <dt>Kayıt no ve zaman</dt>
+          <dd id="timestamp">—</dd>
+        </dl>
+        <h3>Kararı etkileyen değişkenler (SHAP)</h3>
+        <p class="muted small" style="margin-top:0">
+          Kırmızı arıza olasılığını artırır, yeşil azaltır. Değer, olasılığa
+          yüzde puan olarak katkıdır.
+        </p>
+        <div id="explanation"><p class="muted">—</p></div>
+        <p class="muted small">
+          Bu prototip sentetik AI4I 2020 verisiyle eğitilmiştir. Çıktı, gerçek
+          endüstriyel ortamda doğrulanmış bakım kararı veya gelecekteki arıza
+          zamanı tahmini değildir.
+        </p>
+      </section>
+    </div>
+  </section>
+
+  <!-- GECMIS -->
+  <section id="page-gecmis" data-page="gecmis" hidden>
+    <h1>Geçmiş Tahminler</h1>
+    <p class="muted">Kaydedilen tahminler, en yeniden eskiye. Ayrıntı için satıra tıklayın.</p>
+    <div class="grid-2" style="grid-template-columns: 3fr 2fr;">
+      <div class="card">
+        <div class="filters">
+          <div>
+            <label for="h-status">Durum</label>
+            <select id="h-status">
+              <option value="">Tümü</option>
+              <option value="Normal">Normal</option>
+              <option value="Warning">Uyarı</option>
+              <option value="Fault">Arıza</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>No</th><th>Zaman</th><th>Durum</th>
+              <th class="num">Olasılık</th><th>Tip</th>
+              <th class="num">Tork</th><th class="num">Aşınma</th>
+            </tr>
+          </thead>
+          <tbody id="h-rows"></tbody>
+        </table>
+        <div class="pager">
+          <button class="secondary" id="h-prev">Önceki</button>
+          <span class="muted small" id="h-page"></span>
+          <button class="secondary" id="h-next">Sonraki</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Tahmin ayrıntısı</h2>
+        <div id="h-detail"><p class="muted">Bir satır seçin.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELLER -->
+  <section id="page-modeller" data-page="modeller" hidden>
+    <h1>Model Karşılaştırma</h1>
+    <p class="muted">
+      Değerler deney çıktı dosyalarından okunur (reports/ ve reports/experiments/).
+    </p>
+    <div class="stack">
+      <div class="card">
+        <h2>Test kümesi: ara rapor modeli ve final model</h2>
+        <table id="m-test"></table>
+        <p class="muted small" id="m-test-note"></p>
+      </div>
+      <div class="card">
+        <h2>Kural tabanlı karşılaştırma (test kümesi)</h2>
+        <table id="m-rules"></table>
+        <p class="muted small">
+          Kurallar veri setinin HDF, PWF ve OSF arızalarını üreten kurallardır.
+          Kalan 11 arıza rastgele üretildiği için hiçbir yöntemle yakalanamaz.
+        </p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Dengesizlik yöntemleri (5 katlı CV)</h2>
+          <table id="m-imbalance"></table>
+        </div>
+        <div class="card">
+          <h2>Ablation: türetilmiş özellikler (5 katlı CV)</h2>
+          <table id="m-ablation"></table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Tek bölünmeli doğrulama karşılaştırması</h2>
+        <table id="m-validation"></table>
+      </div>
+      <div class="grid-2">
+        <figure class="card">
+          <img src="/figures/shap_global_importance.png" alt="SHAP global değişken önemi">
+          <figcaption>SHAP global değişken önemi (test kümesi)</figcaption>
+        </figure>
+        <figure class="card">
+          <img src="/figures/precision_recall_curve.png" alt="Precision-recall eğrisi">
+          <figcaption>Precision-recall eğrisi ve seçilen eşik (out-of-fold)</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
 </main>
 
 <script>
-const form = document.getElementById("prediction-form");
-const button = document.getElementById("submit");
-const errorBox = document.getElementById("error");
+const STATUS_TR = { Normal: "Normal", Warning: "Uyarı", Fault: "Arıza" };
+const STATUS_LONG = {
+  Normal: "Normal Çalışma",
+  Warning: "Uyarı: İzlemeye Alın",
+  Fault: "Arıza Tespit Edildi",
+};
+const MODEL_TR = {
+  random_forest: "Random Forest",
+  xgboost: "XGBoost",
+  decision_tree: "Decision Tree",
+  logistic_regression: "Logistic Regression",
+  dummy: "Dummy",
+};
+const $ = (id) => document.getElementById(id);
 
-function renderExplanation(explanation) {
-  const box = document.getElementById("explanation");
-  const items = explanation.contributions.slice(0, 5);
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  for (const child of children) {
+    node.append(child instanceof Node ? child : document.createTextNode(child));
+  }
+  return node;
+}
+
+function pill(status) {
+  return el("span", { className: "pill " + status }, STATUS_TR[status]);
+}
+
+const fmt = (x, d = 3) =>
+  x === null || x === undefined ? "—"
+    : Number(x).toLocaleString("tr-TR", {
+        minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x) => fmt(x * 100, 1) + " %";
+const when = (iso) => new Date(iso).toLocaleString("tr-TR");
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok) {
+    throw new Error(
+      response.status === 422
+        ? "Giriş değerleri geçersiz. Alanları kontrol edin."
+        : "Sunucu isteği tamamlayamadı. HTTP " + response.status);
+  }
+  return response.json();
+}
+
+function table(target, headers, rows) {
+  const head = el("tr");
+  for (const h of headers) {
+    head.append(el("th", { className: h.num ? "num" : "" }, h.label));
+  }
+  const body = el("tbody");
+  for (const row of rows) {
+    const tr = el("tr", { className: row.className || "" });
+    headers.forEach((h, i) => {
+      const value = row.cells[i];
+      tr.append(el("td", { className: h.num ? "num" : "" },
+        value instanceof Node ? value : String(value)));
+    });
+    body.append(tr);
+  }
+  target.replaceChildren(el("thead", {}, head), body);
+}
+
+function renderExplanation(box, explanation, count = 5) {
+  const items = explanation.contributions.slice(0, count);
   const scale = Math.max(...items.map(i => Math.abs(i.contribution)), 1e-9);
   box.replaceChildren(...items.map(item => {
-    const row = document.createElement("div");
-    row.className = "explain-row";
-
-    const name = document.createElement("span");
     const value = typeof item.value === "number"
       ? item.value.toLocaleString("tr-TR", { maximumFractionDigits: 1 })
       : item.value;
-    name.textContent = item.label + " (" + value + ")";
-
-    const track = document.createElement("div");
-    track.className = "bar-track";
-    const bar = document.createElement("div");
-    bar.className = "bar " + (item.contribution >= 0 ? "up" : "down");
+    const bar = el("div", {
+      className: "bar " + (item.contribution >= 0 ? "up" : "down") });
     bar.style.width = (Math.abs(item.contribution) / scale * 50) + "%";
-    track.appendChild(bar);
-
-    const num = document.createElement("span");
-    num.className = "num";
-    num.textContent = (item.contribution >= 0 ? "+" : "") +
-      (item.contribution * 100).toFixed(1);
-
-    row.append(name, track, num);
-    return row;
+    return el("div", { className: "explain-row" },
+      el("span", {}, item.label + " (" + value + ")"),
+      el("div", { className: "bar-track" }, bar),
+      el("span", { className: "num" },
+        (item.contribution >= 0 ? "+" : "") +
+        (item.contribution * 100).toFixed(1)));
   }));
+}
+
+function inputsList(inputs) {
+  return el("dl", {},
+    el("dt", {}, "Ürün tipi"), el("dd", {}, inputs.type),
+    el("dt", {}, "Hava / işlem sıcaklığı"),
+    el("dd", {}, inputs.air_temperature + " K / " + inputs.process_temperature + " K"),
+    el("dt", {}, "Dönme hızı / tork"),
+    el("dd", {}, inputs.rotational_speed + " rpm / " + inputs.torque + " Nm"),
+    el("dt", {}, "Takım aşınması"), el("dd", {}, inputs.tool_wear + " dk"));
+}
+
+/* ---------------- Sayfa geçişi ---------------- */
+const loaders = {};
+let refreshTimer = null;
+
+function show() {
+  const page = (location.hash || "#dashboard").slice(1);
+  const known = ["dashboard", "tahmin", "gecmis", "modeller"];
+  const current = known.includes(page) ? page : "dashboard";
+  document.querySelectorAll("main > section").forEach(s => {
+    s.hidden = s.dataset.page !== current;
+  });
+  document.querySelectorAll("nav a").forEach(a => {
+    a.classList.toggle("active", a.dataset.page === current);
+  });
+  clearInterval(refreshTimer);
+  if (loaders[current]) {
+    loaders[current]();
+    if (current === "dashboard") {
+      refreshTimer = setInterval(loaders.dashboard, 10000);
+    }
+  }
+}
+window.addEventListener("hashchange", show);
+
+/* ---------------- Dashboard ---------------- */
+loaders.dashboard = async () => {
+  try {
+    const [stats, alerts] = await Promise.all([
+      api("/stats"), api("/alerts?active=true&limit=10")]);
+    const last = stats.last_prediction;
+    const health = $("d-health");
+    health.textContent = last ? STATUS_TR[last.status] : "—";
+    health.className = "value " + (last ? last.status : "");
+    $("d-alerts").textContent = stats.active_alerts;
+    $("d-total").textContent = stats.total_predictions;
+    const c = stats.by_status;
+    $("d-dist").textContent = c.Normal + " / " + c.Warning + " / " + c.Fault;
+
+    $("d-last").replaceChildren(last
+      ? el("div", {},
+          el("p", {}, pill(last.status), "  ",
+             "Olasılık " + pct(last.probability) + " · " + when(last.timestamp_utc)),
+          inputsList(last.inputs))
+      : el("p", { className: "muted" }, "Henüz tahmin yok."));
+
+    const m = stats.model;
+    const t = m.test_metrics || {};
+    $("d-model").replaceChildren(
+      el("dt", {}, "Model"), el("dd", {}, m.name),
+      el("dt", {}, "Sürüm"), el("dd", {}, m.version),
+      el("dt", {}, "Eşikler"),
+      el("dd", {}, "Uyarı ≥ " + m.warning_threshold + ", Arıza ≥ " + m.decision_threshold),
+      el("dt", {}, "Test kümesi"),
+      el("dd", {}, "F1 " + fmt(t.f1) + " · Recall " + fmt(t.recall) +
+                   " · Precision " + fmt(t.precision)));
+
+    const list = $("d-alert-list");
+    if (!alerts.length) {
+      list.replaceChildren(el("p", { className: "muted" }, "Aktif alarm yok."));
+    } else {
+      list.replaceChildren(...alerts.map(a => {
+        const button = el("button", { className: "inline secondary" }, "Onayla");
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          await api(`/alerts/${a.id}/acknowledge`, { method: "POST" });
+          loaders.dashboard();
+        });
+        return el("div", { className: "alert-item" },
+          el("div", {},
+            el("div", {}, pill(a.level), "  Tahmin #" + a.prediction_id +
+               " · olasılık " + pct(a.probability)),
+            el("div", { className: "muted small" },
+               a.message + " " + when(a.timestamp_utc))),
+          button);
+      }));
+    }
+  } catch (error) {
+    $("d-alert-list").replaceChildren(
+      el("p", { className: "error" }, error.message));
+  }
+};
+
+/* ---------------- Tahmin ---------------- */
+const form = $("prediction-form");
+const submit = $("submit");
+const fieldIds = {
+  type: "type", air_temperature: "air", process_temperature: "process",
+  rotational_speed: "speed", torque: "torque", tool_wear: "wear",
+};
+
+async function loadSample(kind) {
+  $("error").textContent = "";
+  try {
+    const sample = await api("/sample?kind=" + kind);
+    for (const [key, id] of Object.entries(fieldIds)) {
+      $(id).value = sample.inputs[key];
+    }
+    $("sample-info").textContent =
+      "Test kümesi kaydı UDI " + sample.udi + " · gerçek durum: " +
+      (sample.actual_failure
+        ? "arıza (" + (sample.failure_modes.join(", ") || "tür etiketi yok") + ")"
+        : "normal");
+  } catch (error) {
+    $("error").textContent = error.message;
+  }
+}
+$("sample-any").addEventListener("click", () => loadSample("any"));
+$("sample-failure").addEventListener("click", () => loadSample("failure"));
+for (const id of Object.values(fieldIds)) {
+  $(id).addEventListener("input", () => { $("sample-info").textContent = ""; });
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  button.disabled = true;
-  errorBox.textContent = "";
-
-  const status = document.getElementById("status");
+  submit.disabled = true;
+  $("error").textContent = "";
+  const status = $("status");
   status.textContent = "Analiz ediliyor...";
-  status.className = "";
-
-  for (const id of [
-    "probability", "threshold", "model", "version", "timestamp"
-  ]) {
-    document.getElementById(id).textContent = "—";
+  status.className = "status";
+  for (const id of ["probability", "threshold", "model", "timestamp"]) {
+    $(id).textContent = "—";
   }
-  document.getElementById("explanation").innerHTML =
-    '<p class="muted">—</p>';
+  $("explanation").replaceChildren(el("p", { className: "muted" }, "—"));
 
   const payload = {};
   for (const [key, value] of new FormData(form)) {
     payload[key] = key === "type" ? value : Number(value);
   }
-
   try {
-    const response = await fetch("/predict", {
+    const result = await api("/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
-
-    if (!response.ok) {
-      throw new Error(
-        response.status === 422
-          ? "Giriş değerleri geçersiz. Alanları kontrol edin."
-          : "Sunucu tahmini tamamlayamadı. HTTP " + response.status
-      );
-    }
-
-    const result = await response.json();
-    const labels = {
-      Normal: ["Normal Çalışma", "normal"],
-      Warning: ["Uyarı: İzlemeye Alın", "warning"],
-      Fault: ["Arıza Tespit Edildi", "fault"],
-    };
-    [status.textContent, status.className] = labels[result.status];
-
-    document.getElementById("probability").textContent =
-      (result.probability * 100).toFixed(2) + " %";
-    document.getElementById("threshold").textContent =
+    status.textContent = STATUS_LONG[result.status];
+    status.className = "status " + result.status;
+    $("probability").textContent = pct(result.probability);
+    $("threshold").textContent =
       "Uyarı ≥ " + result.warning_threshold +
       ", Arıza ≥ " + result.decision_threshold;
-    document.getElementById("model").textContent = result.model_name;
-    document.getElementById("version").textContent = result.model_version;
-    document.getElementById("timestamp").textContent =
-      new Date(result.timestamp_utc).toLocaleString("tr-TR");
-    renderExplanation(result.explanation);
+    $("model").textContent = result.model_name + " · " + result.model_version;
+    $("timestamp").textContent =
+      "#" + result.prediction_id + " · " + when(result.timestamp_utc);
+    renderExplanation($("explanation"), result.explanation);
   } catch (error) {
     status.textContent = "Tahmin alınamadı";
-    status.className = "";
-    errorBox.textContent = error.message;
+    $("error").textContent = error.message;
   } finally {
-    button.disabled = false;
+    submit.disabled = false;
   }
 });
+
+/* ---------------- Geçmiş ---------------- */
+const PAGE_SIZE = 15;
+let historyOffset = 0;
+
+async function showDetail(id, row) {
+  document.querySelectorAll("#h-rows tr").forEach(r => r.classList.remove("selected"));
+  row.classList.add("selected");
+  const detail = $("h-detail");
+  try {
+    const p = await api("/predictions/" + id);
+    const bars = el("div");
+    renderExplanation(bars, p.explanation, 9);
+    detail.replaceChildren(
+      el("p", {}, pill(p.status), "  #" + p.id + " · " + when(p.timestamp_utc)),
+      el("p", { className: "muted small" },
+         "Olasılık " + pct(p.probability) + " · model " + p.model_version),
+      inputsList(p.inputs),
+      el("h3", {}, "SHAP katkıları"),
+      bars);
+  } catch (error) {
+    detail.replaceChildren(el("p", { className: "error" }, error.message));
+  }
+}
+
+loaders.gecmis = async () => {
+  const status = $("h-status").value;
+  const query = new URLSearchParams({ limit: PAGE_SIZE + 1, offset: historyOffset });
+  if (status) query.set("status", status);
+  try {
+    const rows = await api("/predictions?" + query);
+    const hasMore = rows.length > PAGE_SIZE;
+    const body = $("h-rows");
+    body.replaceChildren(...rows.slice(0, PAGE_SIZE).map(p => {
+      const tr = el("tr", { className: "clickable" },
+        el("td", {}, "#" + p.id),
+        el("td", {}, when(p.timestamp_utc)),
+        el("td", {}, pill(p.status)),
+        el("td", { className: "num" }, pct(p.probability)),
+        el("td", {}, p.inputs.type),
+        el("td", { className: "num" }, String(p.inputs.torque)),
+        el("td", { className: "num" }, String(p.inputs.tool_wear)));
+      tr.addEventListener("click", () => showDetail(p.id, tr));
+      return tr;
+    }));
+    if (!rows.length) {
+      body.replaceChildren(el("tr", {},
+        el("td", { colSpan: 7, className: "muted" }, "Kayıt yok.")));
+    }
+    $("h-prev").disabled = historyOffset === 0;
+    $("h-next").disabled = !hasMore;
+    $("h-page").textContent = rows.length
+      ? (historyOffset + 1) + "–" + (historyOffset + Math.min(rows.length, PAGE_SIZE))
+      : "";
+  } catch (error) {
+    $("h-rows").replaceChildren(el("tr", {},
+      el("td", { colSpan: 7, className: "error" }, error.message)));
+  }
+};
+$("h-status").addEventListener("change", () => { historyOffset = 0; loaders.gecmis(); });
+$("h-prev").addEventListener("click", () => {
+  historyOffset = Math.max(0, historyOffset - PAGE_SIZE); loaders.gecmis();
+});
+$("h-next").addEventListener("click", () => {
+  historyOffset += PAGE_SIZE; loaders.gecmis();
+});
+
+/* ---------------- Model karşılaştırma ---------------- */
+let comparisonLoaded = false;
+loaders.modeller = async () => {
+  if (comparisonLoaded) return;
+  try {
+    const c = await api("/model-comparison");
+    const i = c.test.interim, f = c.test.final;
+    table($("m-test"), [
+      { label: "Ölçüt" }, { label: "Ara rapor (RF, ham, eşik 0,5)", num: true },
+      { label: "Final (RF, türetilmiş, eşik 0,453)", num: true }],
+      [
+        { cells: ["F1", fmt(i.f1), fmt(f.f1)] },
+        { cells: ["Precision", fmt(i.precision), fmt(f.precision)] },
+        { cells: ["Recall", fmt(i.recall), fmt(f.recall)] },
+        { cells: ["Yanlış alarm", i.false_positive, f.false_positive] },
+        { cells: ["Kaçırılan arıza", i.false_negative, f.false_negative] },
+        { cells: ["F1 %95 güven aralığı",
+                  fmt(i.f1_95ci[0]) + "–" + fmt(i.f1_95ci[1]),
+                  fmt(f.f1_95ci[0]) + "–" + fmt(f.f1_95ci[1])] },
+      ]);
+    $("m-test-note").textContent =
+      "McNemar testi p = " + c.test.mcnemar_p.toExponential(1) +
+      ". Güven aralıkları bootstrap (2000 tekrar) ile hesaplanmıştır.";
+
+    const rules = c.rule_baseline.filter(r => r.split === "test");
+    table($("m-rules"), [
+      { label: "Yöntem" }, { label: "Precision", num: true },
+      { label: "Recall", num: true }, { label: "F1", num: true },
+      { label: "Yanlış alarm", num: true }, { label: "Kaçırılan", num: true }],
+      rules.map(r => ({ cells: [
+        r.method === "final RF" ? "Final RF (kurallar verilmeden)"
+          : "Kural tabanlı (kurallar bilinirse)",
+        fmt(r.precision), fmt(r.recall), fmt(r.f1),
+        r.false_positive, r.false_negative] })));
+
+    const imbalance = c.cv_imbalance;
+    const bestImb = Math.max(...imbalance.map(r => r.f1_mean));
+    table($("m-imbalance"), [
+      { label: "Yapılandırma" }, { label: "F1 (ort. ± std)", num: true },
+      { label: "Recall", num: true }, { label: "Precision", num: true }],
+      imbalance.map(r => ({
+        className: r.f1_mean === bestImb ? "best" : "",
+        cells: [r.configuration.replace("random_forest", "Random Forest")
+                  .replace("xgboost", "XGBoost").replace(" | ", ", "),
+                fmt(r.f1_mean) + " ± " + fmt(r.f1_std),
+                fmt(r.recall_mean), fmt(r.precision_mean)] })));
+
+    const ablation = [...c.ablation].sort((a, b) => a.f1_mean - b.f1_mean);
+    const names = {
+      "Power [W]": "güç", "Temperature difference [K]": "sıcaklık farkı",
+      "Strain [min Nm]": "zorlanma",
+    };
+    table($("m-ablation"), [
+      { label: "Özellik seti" }, { label: "F1 (ort. ± std)", num: true },
+      { label: "Recall", num: true }],
+      ablation.map((r, k) => ({
+        className: k === ablation.length - 1 ? "best" : "",
+        cells: [Object.entries(names).reduce(
+                  (s, [en, tr]) => s.replaceAll(en, tr), r.configuration),
+                fmt(r.f1_mean) + " ± " + fmt(r.f1_std), fmt(r.recall_mean)] })));
+
+    const validation = c.validation_single_split
+      .filter(r => r.algorithm !== "dummy" || r.feature_set === "base");
+    table($("m-validation"), [
+      { label: "Model" }, { label: "Özellik seti" },
+      { label: "Precision", num: true }, { label: "Recall", num: true },
+      { label: "F1", num: true }, { label: "ROC-AUC", num: true }],
+      validation.map(r => ({ cells: [
+        MODEL_TR[r.algorithm] || r.algorithm,
+        r.algorithm === "dummy" ? "—"
+          : r.feature_set === "engineered" ? "türetilmiş" : "ham",
+        fmt(r.precision), fmt(r.recall), fmt(r.f1), fmt(r.roc_auc)] })));
+    comparisonLoaded = true;
+  } catch (error) {
+    $("m-test").replaceChildren(el("tr", {},
+      el("td", { className: "error" }, error.message)));
+  }
+};
+
+show();
 </script>
 </body>
 </html>
