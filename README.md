@@ -3,9 +3,16 @@
 Makine çalışma verilerinden normal ve arızalı durumları sınıflandıran,
 tahmin sonuçlarını web arayüzünde sunan bireysel mezuniyet projesi.
 
-Bu sürüm, AI4I 2020 sentetik veri seti üzerinde geliştirilmiş bir
-ara rapor prototipidir. Mevcut çalışma durumunu sınıflandırır;
-gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
+Bu sürüm, AI4I 2020 sentetik veri seti üzerinde geliştirilmiş final
+prototiptir. Mevcut çalışma durumunu Normal, Uyarı veya Arıza olarak
+sınıflandırır; gelecekteki arıza zamanını veya kalan kullanım ömrünü
+hesaplamaz.
+
+**Final model:** Random Forest, türetilmiş özelliklerle, 5 katlı CV ile
+ayarlanmış; karar eşiği 0.453, uyarı eşiği 0.3. Test kümesinde F1 0.880
+(%95 GA 0.810–0.935), precision 0.965, recall 0.809, 2 yanlış alarm,
+13 kaçırılan arıza. Aşağıdaki ara adım tablolarında geçen eşik 0.5
+sonuçları final model değildir.
 
 ## Proje bilgileri
 
@@ -170,9 +177,11 @@ kez yalnızca raporlama amacıyla kullanılmıştır.
 | Logistic Regression | base | 0.1425 | 0.8235 | 0.2430 | 0.8788 | 0.3680 |
 | Dummy | – | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 0.0340 |
 
-## Seçilen modelin test sonuçları
+## Ara adım: tek bölünmeyle seçilen modelin test sonuçları
 
-Seçilen model: Random Forest (engineered). Parantez içinde ara rapordaki
+Bu tablo final model değildir (final model için bir sonraki bölüme
+bakın). Tek doğrulama bölünmesiyle seçilen Random Forest (engineered),
+varsayılan eşik 0.5 ile gösterilmiştir. Parantez içinde ara rapordaki
 Random Forest (base) sonucu verilmiştir.
 
 | Ölçüt | Sonuç |
@@ -229,8 +238,9 @@ Yakalanan arıza 55, kaçırılan arıza 13, yanlış alarm 2.
 
 Not: Bu model, train_models.py'deki modele göre çok daha az yanlış
 alarm üretir (18 → 2), ancak 3 arızayı daha kaçırır (10 → 13).
-Kaçırılan arızaları azaltmak için düşük eşikli bir "Warning" bandı
-planlanmıştır.
+Kaçırılan arızaları azaltmak için düşük eşikli bir uyarı bandı
+eklenmiştir: olasılık 0.3 ile 0.453 arasındaysa durum "Uyarı" olur ve
+alarm oluşturulur.
 
 ## Açıklanabilirlik (SHAP)
 
@@ -404,7 +414,8 @@ reports/ dosyalarından okunur), /figures/ (grafikler).
 
 ## Sınırlılıklar ve kalan işler
 
-Sonuçlar sentetik veri ve tek bir veri bölünmesine dayalıdır.
+Sonuçlar sentetik veriye dayalıdır. Model kararları çapraz doğrulamayla
+verilmiş, test kümesi tek bir bölünmedir.
 Gerçek endüstriyel ortamda doğrulama yapılmamıştır.
 Model olasılıkları kalibre edilmiş gerçek arıza riski olarak
 doğrulanmamıştır.
@@ -415,7 +426,13 @@ Henüz tamamlanmayan çalışmalar:
 
 ## Üretken yapay zekâ kullanımı
 
-ChatGPT; planlama, kod önerileri, hata analizi ve dokümantasyon
-taslaklarında kullanılmıştır. Kodlar öğrenci tarafından yerel
+Ara rapora kadar ChatGPT; planlama, kod önerileri, hata analizi ve
+dokümantasyon taslaklarında kullanılmıştır. 20 Aralık 2026'dan sonra
+Anthropic'in Claude modeli (Claude Code); türetilmiş özellikler, çapraz
+doğrulama ve eşik seçimi, SHAP, veri tabanı, ek deneyler (ablation,
+kural tabanlı karşılaştırma, tip kayması, istatistiksel testler), web
+arayüzü kodu, testler, README ve literatür taraması taslağının
+hazırlanmasında kullanılmıştır. Değişiklikler öğrenci tarafından
+incelenip birleştirilmiştir. Kodlar öğrenci tarafından yerel
 ortamda çalıştırılmış; sonuçlar deney çıktıları, otomatik testler
 ve manuel arayüz kontrolüyle doğrulanmıştır.
