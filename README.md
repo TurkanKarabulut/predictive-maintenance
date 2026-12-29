@@ -35,7 +35,8 @@ gelecekteki arıza zamanını veya kalan kullanım ömrünü hesaplamaz.
 - SQLite veri tabanı: modeller, tahminler, tahmin girdileri ve alarmlar
 - Normal / Warning / Fault sağlık durumları ve alarm onaylama
 - Ek deneyler: ablation, kural tabanlı karşılaştırma, ürün tipi kayması, istatistiksel testler
-- 30 başarılı otomatik test
+- Dört ekranlı web arayüzü: dashboard, canlı tahmin, geçmiş, model karşılaştırma
+- 37 başarılı otomatik test
 
 ## Kullanılan teknolojiler
 
@@ -95,7 +96,7 @@ metadata ve deney çıktıları güncellenir.
 .\.venv\Scripts\python.exe -m pytest -v --junitxml=reports/api_tests.xml
 ```
 
-Kaydedilmiş son test koşusunda 30 test başarılıdır.
+Kaydedilmiş son test koşusunda 37 test başarılıdır.
 
 Testler sağlık kontrolünü, kayıtlı model ile API tahmininin
 eşleşmesini, geçersiz/eksik girdilerin reddini, tekrarlı tahmin
@@ -244,7 +245,7 @@ yanıtında `explanation` alanı bulunur:
 `base_value + katkıların toplamı = probability` eşitliği otomatik testle
 doğrulanır (test kümesinde en büyük sapma ~1e-14). Tek açıklamanın süresi
 yaklaşık 25 ms'dir. Arayüz en etkili 5 değişkeni çubuk grafikle gösterir
-(reports/ui_prediction_shap.png).
+(reports/ui_tahmin.png).
 
 Test kümesinde global önem (ortalama |SHAP|): sıcaklık farkı, dönme hızı,
 zorlanma, güç ve takım aşınması ilk beş sıradadır; türetilmiş üç özellik
@@ -367,6 +368,22 @@ aralığı 0.810–0.935, recall için 0.706–0.896'dır. Test kümesinde yaln�
 Pratik fayda: ara rapora göre yanlış alarm 43'ten 2'ye, kaçırılan arıza
 18'den 13'e inmiştir.
 
+## Web arayüzü
+
+http://127.0.0.1:8000 adresinde dört ekran bulunur (ekran görüntüleri
+reports/ui_*.png):
+
+| Ekran | İçerik |
+|---|---|
+| Dashboard | Son tahmine göre makine durumu, aktif alarm sayısı ve listesi (onaylama), analiz edilen kayıt sayısı, durum dağılımı, son tahmin, model sürümü ve test metrikleri; 10 saniyede bir yenilenir |
+| Tahmin | Manuel giriş veya test kümesinden rastgele (arızalı) kayıt getirme, Normal/Uyarı/Arıza durumu, olasılık, eşikler, SHAP katkıları |
+| Geçmiş | Kaydedilen tahminler, duruma göre filtre, sayfalama; satıra tıklayınca girdiler ve 9 değişkenin SHAP katkıları |
+| Model karşılaştırma | Ara rapor ile final model, kural tabanlı karşılaştırma, dengesizlik yöntemleri, ablation, tek bölünmeli doğrulama tablosu, SHAP ve PR eğrisi grafikleri |
+
+Arayüzün kullandığı ek uç noktalar: GET /sample?kind=any|failure|normal
+(yalnızca test kümesi kayıtları), GET /model-comparison (tablolar
+reports/ dosyalarından okunur), /figures/ (grafikler).
+
 ## Proje yapısı
 
 - src/prepare_data.py: Veri edinme ve doğrulama
@@ -394,7 +411,6 @@ doğrulanmamıştır.
 
 Henüz tamamlanmayan çalışmalar:
 
-- Kapsamlı dashboard, geçmiş ve model karşılaştırma ekranları
 - API gecikme, yük ve kapsamlı güvenlik testleri
 
 ## Üretken yapay zekâ kullanımı
