@@ -11,3 +11,4 @@ httpxxgboost
 imbalanced-learn
 shap
 sqlalchemy
+statsmodels
