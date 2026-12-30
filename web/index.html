@@ -375,7 +375,7 @@
         <p class="muted small" style="margin-bottom:0">Kural tabanlı yöntem, veri setini üreten kuralların bilindiği varsayımıyla çalışır; bir üst sınır referansıdır.</p>
       </div>
       <div class="card">
-        <h2>Test kümesi: ara rapor modeli ve final model</h2>
+        <h2>Test kümesi: başlangıç modeli ve final model</h2>
         <table id="m-test"></table>
         <p class="muted small" id="m-test-note"></p>
       </div>
@@ -886,7 +886,7 @@ loaders.modeller = async () => {
     const c = await api("/model-comparison");
     const i = c.test.interim, f = c.test.final;
     table($("m-test"), [
-      { label: "Ölçüt" }, { label: "Ara rapor (RF, ham, eşik 0,5)", num: true },
+      { label: "Ölçüt" }, { label: "Başlangıç (RF, ham, eşik 0,5)", num: true },
       { label: "Final (RF, türetilmiş, eşik 0,453)", num: true }],
       [
         { cells: ["F1", fmt(i.f1), fmt(f.f1)] },
@@ -901,7 +901,7 @@ loaders.modeller = async () => {
     const ruleTest = c.rule_baseline.find(
       r => r.split === "test" && r.method !== "final RF");
     hbars($("m-f1-chart"), [
-      { label: "Ara rapor modeli (ham, eşik 0,5)", value: i.f1, className: "old" },
+      { label: "Başlangıç modeli (ham, eşik 0,5)", value: i.f1, className: "old" },
       { label: "Final model (türetilmiş, eşik 0,453)", value: f.f1, className: "hl" },
       ...(ruleTest ? [{ label: "Kural tabanlı (kurallar biliniyorsa)",
                         value: ruleTest.f1, className: "rule" }] : []),
