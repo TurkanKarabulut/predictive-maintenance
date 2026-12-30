@@ -148,7 +148,7 @@ class_weight="balanced" kullanılmıştır.
 
 Her model iki özellik setiyle eğitilir:
 
-- base: altı ham girdi (ara rapordaki düzen)
+- base: altı ham girdi (başlangıç modelindeki düzen)
 - engineered: ham girdiler + veri setinin arıza tanımlarına dayalı üç
   türetilmiş özellik: güç = tork × açısal hız (PWF), işlem − hava
   sıcaklığı farkı (HDF) ve takım aşınması × tork (OSF)
@@ -159,7 +159,7 @@ pipeline'ın ilk adımıdır; API aynı altı ham girdiyi almaya devam eder.
 Model, doğrulama F1 skoruna göre seçilmiştir. Test kümesi model
 seçiminde kullanılmamıştır. Karar eşiği 0.5'tir.
 
-Not: Test kümesi ara raporda bir kez değerlendirilmişti. Bu sürümde
+Not: Test kümesi başlangıç modelinin değerlendirilmesinde bir kez kullanılmıştı. Bu sürümde
 seçim yine yalnızca doğrulama kümesiyle yapılmış, test kümesi ikinci
 kez yalnızca raporlama amacıyla kullanılmıştır.
 
@@ -181,8 +181,8 @@ kez yalnızca raporlama amacıyla kullanılmıştır.
 
 Bu tablo final model değildir (final model için bir sonraki bölüme
 bakın). Tek doğrulama bölünmesiyle seçilen Random Forest (engineered),
-varsayılan eşik 0.5 ile gösterilmiştir. Parantez içinde ara rapordaki
-Random Forest (base) sonucu verilmiştir.
+varsayılan eşik 0.5 ile gösterilmiştir. Parantez içinde başlangıç
+modelinin, yani Random Forest (base) modelinin sonucu verilmiştir.
 
 | Ölçüt | Sonuç |
 |---|---:|
@@ -369,13 +369,13 @@ düzeltilmiş t testi:
 | Final RF (türetilmiş) − aynı RF (ham) | +0.136 | 1.2e-06 | 25/25 |
 | Final RF − XGBoost (türetilmiş, en iyi) | +0.043 | 0.012 | 24/25 |
 
-Test kümesinde ara rapor modeli (eşik 0.5) ile final model arasında
+Test kümesinde başlangıç modeli (eşik 0.5) ile final model arasında
 McNemar testi p = 1.0e-11 (final model 49 kaydı ek olarak doğru, 3 kaydı
 yanlış sınıflandırır). Final model test F1 için bootstrap %95 güven
 aralığı 0.810–0.935, recall için 0.706–0.896'dır. Test kümesinde yalnızca
 68 arıza bulunduğundan aralıklar geniştir.
 
-Pratik fayda: ara rapora göre yanlış alarm 43'ten 2'ye, kaçırılan arıza
+Pratik fayda: başlangıç modeline göre yanlış alarm 43'ten 2'ye, kaçırılan arıza
 18'den 13'e inmiştir.
 
 ## Web arayüzü
@@ -388,7 +388,7 @@ reports/ui_*.png):
 | Dashboard | Son tahmine göre makine durumu, aktif alarm sayısı ve listesi (onaylama), analiz edilen kayıt sayısı, durum dağılımı, son tahmin, model sürümü ve test metrikleri; 10 saniyede bir yenilenir |
 | Tahmin | Manuel giriş veya test kümesinden rastgele (arızalı) kayıt getirme, Normal/Uyarı/Arıza durumu, olasılık, eşikler, SHAP katkıları |
 | Geçmiş | Kaydedilen tahminler, duruma göre filtre, sayfalama; satıra tıklayınca girdiler ve 9 değişkenin SHAP katkıları |
-| Model karşılaştırma | Ara rapor ile final model, kural tabanlı karşılaştırma, dengesizlik yöntemleri, ablation, tek bölünmeli doğrulama tablosu, SHAP ve PR eğrisi grafikleri |
+| Model karşılaştırma | Başlangıç modeli ile final model, kural tabanlı karşılaştırma, dengesizlik yöntemleri, ablation, tek bölünmeli doğrulama tablosu, SHAP ve PR eğrisi grafikleri |
 
 Arayüzün kullandığı ek uç noktalar: GET /sample?kind=any|failure|normal
 (yalnızca test kümesi kayıtları), GET /model-comparison (tablolar
@@ -426,7 +426,7 @@ Henüz tamamlanmayan çalışmalar:
 
 ## Üretken yapay zekâ kullanımı
 
-Ara rapora kadar ChatGPT; planlama, kod önerileri, hata analizi ve
+20 Aralık 2026'dan önceki çalışmalarda ChatGPT; planlama, kod önerileri, hata analizi ve
 dokümantasyon taslaklarında kullanılmıştır. 20 Aralık 2026'dan sonra
 Anthropic'in Claude modeli (Claude Code); türetilmiş özellikler, çapraz
 doğrulama ve eşik seçimi, SHAP, veri tabanı, ek deneyler (ablation,
